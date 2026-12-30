@@ -142,6 +142,7 @@ h1{font-size:2rem}h2{font-size:1.6rem}
 .btn-ghost{background:rgba(255,255,255,.12);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25)}
 .btn:disabled{opacity:.55;cursor:default}
 .overlay .sticky-cta{position:sticky;bottom:0;z-index:3;box-shadow:0 -10px 24px rgba(13,18,46,.85),0 6px 0 var(--orange-d)}
+.overlay button,.overlay input{scroll-margin-bottom:104px;scroll-margin-top:12px}
 .overlay .sticky-row{position:sticky;bottom:0;z-index:3;background:rgba(13,18,46,.94);padding:6px;border-radius:16px;box-shadow:0 -10px 24px rgba(13,18,46,.85)}
 .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .btn-row3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
@@ -383,19 +384,19 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
         <span id="notebookDate">Data de hoje</span><br>
         Aula Sala de Tecnologia — Matemática<br>
         Jogo X da Questão<br>
-        Código: <b id="notebookCode">XQ-····-····-····</b><br>
+        Código: <b id="notebookCode">XQ-····-····-····-····</b><br>
         Aula 1 <span style="color:#aebadd">(na próxima aula, escreva Aula 2, Aula 3…)</span>
       </div>
       <div class="code-box">
         <div class="kicker">Seu código curto agora</div>
-        <div class="code-big" id="codeCurrent">XQ-····-····-····</div>
+        <div class="code-big" id="codeCurrent">XQ-····-····-····-····</div>
         <p style="margin:4px 0 0">Ele guarda a fase, o mapa destravado, moedas, diamantes, estrelas, companheiros e itens da lojinha.</p>
         <div class="btn-row">
           <button class="btn btn-ghost" id="copyCodeBtn" type="button">📋 Copiar código</button>
           <button class="btn btn-ghost" id="loadToggleBtn" type="button">⌨ Tenho um código</button>
         </div>
         <div class="code-row" id="loadRow" style="display:none">
-          <input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXXX-XXXX-XXXX" aria-label="Digite seu código curto">
+          <input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXXX-XXXX-XXXX-XXXX" aria-label="Digite seu código curto">
           <button class="btn btn-green" id="loadCodeBtn" type="button">▶ Continuar</button>
         </div>
         <p class="code-msg" id="codeMsg" aria-live="polite"></p>
@@ -483,12 +484,16 @@ function phaseName(ph){
   return worldOf(ph).phases[inWorldOf(ph)-1];
 }
 function phaseTime(ph,isProblem,isBoss){
-  /* Relógio generoso que encurta fase a fase. Fase 1 e prática: sem relógio.
+  /* Relógio por mundo: tabuada nova entra folgada para aprender o truque e
+     aperta 3s a cada fase dentro do mundo; o mundo seguinte começa 2s mais
+     apertado que o anterior, mas sempre folgado na entrada (a tabuada do 9
+     entra com 32s, nunca com 15s). Fase 1 e prática: sem relógio.
      Probleminhas ganham tempo de leitura. */
   if(ph<=1)return 0;
   if(ph===50)return 50;
   if(ph===49)return isProblem||isBoss?45:25;
-  var q=Math.max(15,48-ph);
+  var wi=Math.floor((ph-1)/6),iw=inWorldOf(ph);
+  var q=46-wi*2-(iw-1)*3;
   return isBoss?q+25:(isProblem?q+20:q);
 }
 function phaseHearts(ph){
@@ -511,28 +516,28 @@ function regionHTML(ph){
 /* ================= Companheiros (coleção de 8) ================= */
 var COMPANIONS={
   bolt:{name:'Bolt',kind:'Robozinho',color:'#37b6e8',dark:'#1488c9',feat:'antenna',
-    power:'Mostra os grupos piscando para você contar.',say:'Bip! Eu conto os grupos com você!',
+    power:'Mostra os grupos piscando, com a soma parcial de cada grupo.',say:'Bip! Eu conto os grupos com você!',
     hintIntro:'Bip! Olha os grupos piscando: '},
   dino:{name:'Dino',kind:'Dinossaurinho',color:'#22b573',dark:'#157347',feat:'spikes',
-    power:'Conta os grupos pisando, um grupo de cada vez.',say:'Raaawr baixinho! Conta os grupos comigo, um de cada vez!',
+    power:'Conta pisando grupo por grupo, marcando cada pisada.',say:'Raaawr baixinho! Conta os grupos comigo, um de cada vez!',
     hintIntro:'Pisa comigo, um grupo de cada vez: '},
   luma:{name:'Luma',kind:'Raposinha',color:'#ff8c42',dark:'#d9621a',feat:'ears',
-    power:'Lembra o truque da tabuada na hora certa.',say:'O truque certo resolve rapidinho!',
+    power:'Lembra o truque da tabuada desta conta, passo a passo.',say:'O truque certo resolve rapidinho!',
     hintIntro:'Lembra do truque: '},
   nina:{name:'Nina',kind:'Corujinha',color:'#b07fe8',dark:'#7a4fd0',feat:'wings',
-    power:'Enxerga o padrão da conta de longe.',say:'Uhu! Eu vejo o padrão da conta!',
+    power:'Mostra as contas vizinhas para você enxergar o padrão.',say:'Uhu! Eu vejo o padrão da conta!',
     hintIntro:'Uhu, olha o padrão: '},
   teco:{name:'Teco',kind:'Tartaruguinha',color:'#2fbf9e',dark:'#1b7a63',feat:'shell',
-    power:'Vai devagar, grupo por grupo, sem tropeçar.',say:'Devagar e sempre, grupo por grupo!',
+    power:'Monta a soma repetida devagar, parcela por parcela.',say:'Devagar e sempre, grupo por grupo!',
     hintIntro:'Devagar, sem tropeçar: '},
   pingo:{name:'Pingo',kind:'Pinguim',color:'#3a4a9e',dark:'#1c2866',feat:'beak',
-    power:'Desliza contando de grupo em grupo.',say:'Deslizando e contando, lá vou eu!',
+    power:'Desliza na reta numérica, pulando de grupo em grupo.',say:'Deslizando e contando, lá vou eu!',
     hintIntro:'Desliza comigo contando: '},
   faisca:{name:'Faísca',kind:'Dragãozinho',color:'#ff6b81',dark:'#c9184a',feat:'horns',
-    power:'Quebra a conta difícil em pedaços fáceis.',say:'Quebro a conta difícil em pedaços fáceis!',
+    power:'Quebra a conta em dois pedaços fáceis já calculados.',say:'Quebro a conta difícil em pedaços fáceis!',
     hintIntro:'Quebra em pedaços fáceis: '},
   lume:{name:'Lume',kind:'Vaga-lume',color:'#ffd23f',dark:'#d98e00',feat:'glow',
-    power:'Ilumina cada grupo para ninguém se perder.',say:'Acendo a luz em cada grupo!',
+    power:'Acende cada grupo, um por um, para contar sem se perder.',say:'Acendo a luz em cada grupo!',
     hintIntro:'Iluminando cada grupo: '}
 };
 var COMP_KEYS=Object.keys(COMPANIONS);
@@ -567,10 +572,28 @@ var SHOP=[
 function shopMaskHas(mask,i){return (mask>>i)&1}
 
 /* ================= Código curto de salvar =================
-   Novo: XQ-XXXX-XXXX-XXXX (12 símbolos) guarda fase, mapa destravado, moedas,
-   diamantes, estrelas, companheiro ativo, coleção, lojinha e conquista final.
-   Código antigo do piloto (XQ-XXXXXX) continua valendo. */
+   Atual: XQ-XXXX-XXXX-XXXX-XXXX (16 símbolos, 4 grupos de 4 para copiar no
+   caderno) guarda fase, mapa destravado, moedas, diamantes, estrelas,
+   companheiro ativo, coleção, lojinha, conquista final, diamante da Fase 49
+   já pego e quanto a fase da fronteira já pagou (anti-farm). A verificação
+   tem 8 bits com mistura de todos os campos: trocar 1 símbolo quase nunca
+   passa (antes eram 4 bits de soma simples). Códigos antigos de 12 símbolos
+   e do piloto (XQ-XXXXXX) continuam valendo para não perder progresso. */
 var CODE_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function codeCheck(v){
+  /* mistura multiplicativa: qualquer símbolo trocado embaralha tudo */
+  var h=(v^0x5A3C9E77n)*0x9E3779B97F4A7C15n;
+  h^=h>>29n;h*=0xBF58476D1CE4E5B9n;h^=h>>32n;
+  h^=h>>16n;h*=0x94D049BB133111EBn;h^=h>>31n;h^=h>>8n;
+  return Number(h&255n);
+}
+function frontierPaidPhase(maxPhase,completed,diamond49){
+  /* a única fase que ainda pode pagar é a da fronteira; depois de vencer a
+     49, quem pode pagar é a final (mesmo com o mapa de volta na 49) */
+  if(completed)return 50;
+  if(diamond49&&maxPhase>=49)return 50;
+  return maxPhase;
+}
 function encodeCode(s){
   var phase=Math.min(50,Math.max(1,s.phase||1));
   if(phase===50&&!s.completed)phase=49; /* nunca salva dentro da fase final: salva na anterior */
@@ -581,19 +604,45 @@ function encodeCode(s){
     [Math.min(2047,Math.max(0,s.coins|0)),11],[Math.min(63,Math.max(0,s.diamonds|0)),6],
     [Math.min(255,Math.max(0,s.stars|0)),8],
     [s.companion?COMP_KEYS.indexOf(s.companion)+1:0,4],
-    [(s.unlockedMask|0)&255,8],[(s.shopMask|0)&63,6],[s.completed?1:0,1]
+    [(s.unlockedMask|0)&255,8],[(s.shopMask|0)&63,6],[s.completed?1:0,1],
+    [s.diamond49Awarded?1:0,1],
+    [Math.min(511,Math.max(0,s.paidCoins|0)),9],
+    [Math.min(63,Math.max(0,s.paidStars|0)),6]
   ];
   var v=0n;
   fields.forEach(function(f){v=(v<<BigInt(f[1]))|BigInt(f[0])});
-  var sum=0n,t=v;
-  while(t>0n){sum+=t&15n;t>>=4n}
-  v=(v<<4n)|(sum&15n);
+  v=(v<<8n)|BigInt(codeCheck(v));
   var out='';
-  for(var i=0;i<12;i++){out=CODE_ALPHABET[Number(v&31n)]+out;v>>=5n}
-  return 'XQ-'+out.slice(0,4)+'-'+out.slice(4,8)+'-'+out.slice(8,12);
+  for(var i=0;i<16;i++){out=CODE_ALPHABET[Number(v&31n)]+out;v>>=5n}
+  return 'XQ-'+out.slice(0,4)+'-'+out.slice(4,8)+'-'+out.slice(8,12)+'-'+out.slice(12,16);
 }
 function decodeCode(raw){
   var t=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  var mV2=/^XQ([0-9A-Z]{16})$/.exec(t);
+  if(mV2){
+    var body2=mV2[1],v2=0n;
+    for(var i2=0;i2<16;i2++){
+      var idx2=CODE_ALPHABET.indexOf(body2.charAt(i2));
+      if(idx2<0)return null;
+      v2=(v2<<5n)|BigInt(idx2);
+    }
+    var check2=Number(v2&255n);v2>>=8n;
+    if(codeCheck(v2)!==check2)return null;
+    var vv=v2;
+    function take2(bits){var val=Number(vv&((1n<<BigInt(bits))-1n));vv>>=BigInt(bits);return val}
+    var paidStars=take2(6),paidCoins=take2(9),diamond49=take2(1),completed2=take2(1),
+        shopMask2=take2(6),unlockedMask2=take2(8),compIdx2=take2(4),
+        stars2=take2(8),diamonds2=take2(6),coins2=take2(11),maxPhase2=take2(6),phase2=take2(6);
+    if(phase2<1||phase2>50||maxPhase2<phase2||maxPhase2>50||compIdx2>8)return null;
+    if(phase2===50&&!completed2)return null;
+    if(maxPhase2>49&&!completed2)return null;
+    if(compIdx2&&!((unlockedMask2>>(compIdx2-1))&1))return null;
+    return {phase:phase2,maxPhase:maxPhase2,coins:coins2,diamonds:diamonds2,stars:stars2,
+      companion:compIdx2?COMP_KEYS[compIdx2-1]:null,unlockedMask:unlockedMask2,shopMask:shopMask2,
+      completed:!!completed2,diamond49Awarded:!!diamond49,
+      paidPhase:frontierPaidPhase(maxPhase2,!!completed2,!!diamond49),
+      paidCoins:paidCoins,paidStars:paidStars};
+  }
   var mNew=/^XQ([0-9A-Z]{12})$/.exec(t);
   if(mNew){
     var body=mNew[1],v=0n;
@@ -615,7 +664,9 @@ function decodeCode(raw){
     if(compIdx&&!((unlockedMask>>(compIdx-1))&1))return null; /* companheiro ativo precisa estar resgatado */
     return {phase:phase,maxPhase:maxPhase,coins:coins,diamonds:diamonds,stars:stars,
       companion:compIdx?COMP_KEYS[compIdx-1]:null,unlockedMask:unlockedMask,shopMask:shopMask,
-      completed:!!completed};
+      completed:!!completed,diamond49Awarded:maxPhase>=50,
+      paidPhase:frontierPaidPhase(maxPhase,!!completed,maxPhase>=50),
+      paidCoins:0,paidStars:0};
   }
   var mOld=/^XQ([0-9A-Z]{6})$/.exec(t);
   if(mOld){
@@ -629,14 +680,18 @@ function decodeCode(raw){
     if(ph<1||ph>6)return null;
     var oldKeys=[null,'bolt','dino','luma'],comp=oldKeys[ci];
     return {phase:ph,maxPhase:ph,coins:coinsO,diamonds:0,stars:Math.min(255,starsO),
-      companion:comp,unlockedMask:comp?(1<<COMP_KEYS.indexOf(comp)):0,shopMask:0,completed:false};
+      companion:comp,unlockedMask:comp?(1<<COMP_KEYS.indexOf(comp)):0,shopMask:0,completed:false,
+      diamond49Awarded:false,paidPhase:ph,paidCoins:0,paidStars:0};
   }
   return null;
 }
 function saveSnapshot(phaseOverride){
+  var paidPh=frontierPaidPhase(state.maxPhase,state.completed,state.diamond49Awarded);
+  var paid=(state.paidByPhase&&state.paidByPhase[paidPh])||{coins:0,stars:0};
   return {phase:phaseOverride||state.phase,maxPhase:state.maxPhase,coins:state.coins,
     diamonds:state.diamonds,stars:state.stars,companion:state.companion,
-    unlockedMask:state.unlockedMask,shopMask:state.shopMask,completed:state.completed};
+    unlockedMask:state.unlockedMask,shopMask:state.shopMask,completed:state.completed,
+    diamond49Awarded:!!state.diamond49Awarded,paidCoins:paid.coins,paidStars:paid.stars};
 }
 function updateSaveUI(){
   if(typeof state==='undefined'||!state)return;
@@ -707,14 +762,38 @@ function shuffleWith(arr,rng){
   for(var i=a.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
   return a;
 }
+function pairKey(a,b){return Math.min(a,b)+'x'+Math.max(a,b)}
+function stepPair(s){
+  if(!s)return null;
+  if(s.tpl)return pairKey(s.base,s.n);
+  if(s.type==='q')return pairKey(s.a,s.b);
+  return null;
+}
+function usedPairsFromSteps(steps){
+  var u={};
+  (steps||[]).forEach(function(st){var k=stepPair(st);if(k)u[k]=1});
+  return u;
+}
 function buildSteps(ph,seed){
   var rng=rngFrom(seed||1);
+  /* Unicidade por construção: nenhum par de fatores (nem virado, nem em
+     probleminha/chefão) se repete dentro da fase. Quem escolhe marca o par
+     no conjunto e os próximos fogem dele. */
+  var used={};
+  function mark(a,b){used[pairKey(a,b)]=1}
+  function pickN(base,tiers){
+    for(var t=0;t<tiers.length;t++){
+      var cand=shuffleWith(tiers[t],rng);
+      for(var i=0;i<cand.length;i++)
+        if(!used[pairKey(base,cand[i])]){mark(base,cand[i]);return cand[i]}
+    }
+    for(var n=2;n<=16;n++)if(!used[pairKey(base,n)]){mark(base,n);return n}
+    return 2;
+  }
   if(ph===50){
-    /* Final: os 8 chefões escaparam da gaiola e se uniram. Cada um ataca com
-       3 probleminhas da sua tabuada, um pouco mais difíceis de entender.
-       Depois, o Senhor Apaga-Conta, chefão final, com 10 probleminhas mistos.
-       Cenários sem repetir na fase inteira; cada chefão mistura problema
-       direto e inverso (descobrir quantos grupos são). */
+    /* Final: cada chefão ataca com 3 probleminhas da sua tabuada e o
+       Senhor Apaga-Conta com 10 mistos; cenários e pares de fatores sem
+       repetir na fase inteira, misturando direto e inverso. */
     var tpls=shuffleWith(PROBLEM_POOL,rng),ti=0;
     function nextTpl(){var t=tpls[ti%tpls.length];ti++;return t}
     function invPattern(count){
@@ -725,73 +804,136 @@ function buildSteps(ph,seed){
     var steps=[{type:'finalIntro',icon:'🌌',label:'A união dos chefões'}];
     for(var w=0;w<8;w++){
       steps.push({type:'bossIntro',icon:'⚔',label:WORLDS[w].boss,finalBoss:w});
-      var ns=shuffleWith([5,6,7,8,9],rng),inv=invPattern(3);
+      var inv=invPattern(3);
       for(var k=0;k<3;k++){
         var tpl=nextTpl();
         steps.push({type:'boss',tpl:tpl[0],title:tpl[1],base:WORLDS[w].base,
-          n:ns[k],inverse:inv[k],hard:true,coins:6,icon:'⚔',finalBoss:w});
+          n:pickN(WORLDS[w].base,[[5,6,7,8,9],[10,4,3,2,11,12]]),
+          inverse:inv[k],hard:true,coins:6,icon:'⚔',finalBoss:w});
       }
     }
     steps.push({type:'bossIntro',icon:'🧽',label:'Senhor Apaga-Conta, o chefão final',finalBoss:8});
     var bases=shuffleWith([2,3,4,5,6,7,8,9],rng).concat(shuffleWith([6,7,8,9],rng).slice(0,2));
-    var fns=shuffleWith([6,7,8,9,10,6,7,8,9,10],rng),finv=invPattern(10);
+    var finv=invPattern(10);
     for(var f=0;f<10;f++){
       var tpl2=nextTpl();
       steps.push({type:'boss',tpl:tpl2[0],title:tpl2[1],base:bases[f],
-        n:fns[f],inverse:finv[f],hard:true,coins:8,icon:'⚔',finalBoss:8});
+        n:pickN(bases[f],[[6,7,8,9,10],[5,4,3,2,11,12]]),
+        inverse:finv[f],hard:true,coins:8,icon:'⚔',finalBoss:8});
     }
     steps.push({type:'victory',icon:'🏆'});
     return steps;
   }
   if(ph===49){
-    /* Penúltima: revisão mista enquanto os chefões escapam da gaiola.
-       Pares sorteados: bases e fatores sem repetir na revisão. */
-    var as=shuffleWith([2,3,4,5,6,7,8,9],rng).slice(0,6);
-    var bs=shuffleWith([3,4,5,6,7,8,9,10],rng).slice(0,6);
-    function mq(i){return {type:'q',a:as[i],b:bs[i],coins:2,icon:'?'}}
+    /* Penúltima: revisão mista; os probleminhas fogem dos pares já usados
+       nas contas diretas (antes podiam repetir a mesma conta). */
+    var as,bs,tries49=0;
+    do{
+      as=shuffleWith([2,3,4,5,6,7,8,9],rng).slice(0,6);
+      bs=shuffleWith([3,4,5,6,7,8,9,10],rng).slice(0,6);
+      var seen49={},dup49=false;
+      for(var mi=0;mi<6;mi++){
+        var mk=pairKey(as[mi],bs[mi]);
+        if(seen49[mk])dup49=true;
+        seen49[mk]=1;
+      }
+      tries49++;
+    }while(dup49&&tries49<200);
+    function mq(i){mark(as[i],bs[i]);return {type:'q',a:as[i],b:bs[i],coins:2,icon:'?'}}
+    var mqs=[mq(0),mq(1),mq(2),mq(3),mq(4),mq(5)];
     var pt=shuffleWith(PROBLEM_POOL,rng);
+    var p49a=pickN(9,[[6,7,8,9],[10,5,4,3,2,11,12]]);
+    var p49b=pickN(7,[[6,7,8,9],[10,5,4,3,2,11,12]]);
     return [
       {type:'trick',icon:'💡',label:'Revisão sem pressa'},
-      mq(0),mq(1),mq(2),
-      {type:'problem',tpl:pt[0][0],title:pt[0][1],base:9,n:6+Math.floor(rng()*4),inverse:rng()<0.5,coins:5,icon:'🧩'},
+      mqs[0],mqs[1],mqs[2],
+      {type:'problem',tpl:pt[0][0],title:pt[0][1],base:9,n:p49a,inverse:rng()<0.5,coins:5,icon:'🧩'},
       {type:'rescue',icon:'🐾',label:'Base dos companheiros'},
-      mq(3),mq(4),mq(5),
-      {type:'problem',tpl:pt[1][0],title:pt[1][1],base:7,n:6+Math.floor(rng()*4),inverse:rng()<0.5,coins:5,icon:'🧩'},
+      mqs[3],mqs[4],mqs[5],
+      {type:'problem',tpl:pt[1][0],title:pt[1][1],base:7,n:p49b,inverse:rng()<0.5,coins:5,icon:'🧩'},
       {type:'escape',icon:'🔓',label:'A gaiola se abre…'},
       {type:'victory',icon:'🏆'}
     ];
   }
   var w2=worldOf(ph),base=w2.base,iw=inWorldOf(ph);
-  /* Fatores da fase dentro do mundo: seis fatores diferentes nas perguntas
-     diretas, sorteados a cada partida. O nível sobe fase a fase: fatores
-     maiores, conta virada, fator que falta e probleminha inverso. */
+  /* Desenho da fase (11 perguntas, nenhum par repetido):
+     chefão fica com 3 fatores altos da tabuada do mundo; as contas diretas
+     da tabuada do mundo são 4 (uma é o fator que falta nas fases 4–6);
+     2 contas viradas e os 2 probleminhas são de revisão das tabuadas já
+     aprendidas (misturar revisão mantém as anteriores vivas e libera
+     fatores para o chefão sem repetir conta). No mundo do 2 não há
+     tabuada anterior: as 6 diretas usam os fatores que sobram e os
+     probleminhas usam 11 e 12 grupos (dobrar continua fácil). */
   var pools={1:[3,4,5,6,7,8],2:[4,5,6,7,8,9],3:[5,6,7,8,9,10],
              4:[5,6,7,8,9,10],5:[5,6,7,8,9,10],6:[6,7,8,9,10,5]};
-  var ns=shuffleWith(pools[iw],rng);
-  function q(i){
-    /* a cada três desafios, um vem virado (virar a conta não muda o
-       resultado); nas fases 4–6, um desafio pede o fator que falta;
-       nas fases 5–6, mais uma conta virada no fim */
-    if(iw>=4&&i===4)return {type:'q',a:base,b:ns[i],missing:true,coins:3,icon:'?'};
-    if(i%3===2||(iw>=5&&i===5))return {type:'q',a:ns[i],b:base,coins:2,icon:'?'};
-    return {type:'q',a:base,b:ns[i],coins:2,icon:'?'};
+  var bossPools={1:[5,6,7,8,9],2:[6,7,8,9,10],3:[6,7,8,9,10],
+                 4:[7,8,9,10],5:[7,8,9,10],6:[8,9,10]};
+  var bossNs=shuffleWith(bossPools[iw],rng).slice(0,3);
+  bossNs.forEach(function(n){mark(base,n)});
+  function pickReview(){
+    /* par de revisão: tabuada já aprendida, fator nem tão pequeno */
+    var tiers=[[],[]];
+    for(var rb=2;rb<base;rb++)for(var n=4;n<=10;n++){
+      if(rb>=base-2&&n>=6)tiers[0].push([rb,n]);else tiers[1].push([rb,n]);
+    }
+    for(var t=0;t<2;t++){
+      var cand=shuffleWith(tiers[t],rng);
+      for(var i=0;i<cand.length;i++)
+        if(!used[pairKey(cand[i][0],cand[i][1])]){
+          mark(cand[i][0],cand[i][1]);
+          return {base:cand[i][0],n:cand[i][1]};
+        }
+    }
+    return {base:2,n:pickN(2,[[11,12,13,14]])};
   }
   var tpls2=shuffleWith(PROBLEM_POOL,rng);
+  var qSteps,probPairs;
+  if(base===2){
+    var qNs=shuffleWith([2,3,4,5,6,7,8,9,10].filter(function(n){
+      return bossNs.indexOf(n)<0}),rng);
+    qNs.forEach(function(n){mark(base,n)});
+    qSteps=qNs.map(function(n,i){
+      if(iw>=4&&i===4)return {type:'q',a:base,b:n,missing:true,coins:3,icon:'?'};
+      if(i%3===2||(iw>=5&&i===5))return {type:'q',a:n,b:base,flipped:true,coins:2,icon:'?'};
+      return {type:'q',a:base,b:n,coins:2,icon:'?'};
+    });
+    var probNs=shuffleWith([11,12],rng);
+    probNs.forEach(function(n){mark(base,n)});
+    probPairs=probNs.map(function(n){return {base:base,n:n}});
+  }else{
+    var qBase=shuffleWith(pools[iw].filter(function(n){
+      return bossNs.indexOf(n)<0}),rng).slice(0,4);
+    var fill=[10,9,8,7,6,5,4,3,2];
+    for(var fi=0;qBase.length<4&&fi<fill.length;fi++)
+      if(bossNs.indexOf(fill[fi])<0&&qBase.indexOf(fill[fi])<0)qBase.push(fill[fi]);
+    qBase.forEach(function(n){mark(base,n)});
+    var revQ=[pickReview(),pickReview()];
+    probPairs=[pickReview(),pickReview()];
+    qSteps=[
+      {type:'q',a:base,b:qBase[0],coins:2,icon:'?'},
+      {type:'q',a:base,b:qBase[1],coins:2,icon:'?'},
+      {type:'q',a:revQ[0].n,b:revQ[0].base,flipped:true,review:true,coins:2,icon:'?'},
+      {type:'q',a:base,b:qBase[2],coins:2,icon:'?'},
+      iw>=4?{type:'q',a:base,b:qBase[3],missing:true,coins:3,icon:'?'}
+           :{type:'q',a:base,b:qBase[3],coins:2,icon:'?'},
+      {type:'q',a:revQ[1].n,b:revQ[1].base,flipped:true,review:true,coins:2,icon:'?'}
+    ];
+  }
   function prob(slot){
-    var t=tpls2[slot];
-    return {type:'problem',tpl:t[0],title:t[1],base:base,n:ns[slot===0?1:4],
+    var t=tpls2[slot],p=probPairs[slot];
+    return {type:'problem',tpl:t[0],title:t[1],base:p.base,n:p.n,
       inverse:iw>=6||(iw>=3&&slot===1),coins:5,icon:'🧩'};
   }
   function bossProb(slot){
     var t=tpls2[2+slot];
-    return {type:'boss',tpl:t[0],title:t[1],base:base,n:ns[slot+2],
+    return {type:'boss',tpl:t[0],title:t[1],base:base,n:bossNs[slot],
       inverse:(iw>=5&&slot===2)||(iw>=6&&slot===1),coins:slot===2?6:4,icon:'⚔'};
   }
   return [
     {type:'trick',icon:'💡',label:iw===1?'Carta do truque':'Treino sem pressa'},
-    q(0),q(1),q(2),prob(0),
+    qSteps[0],qSteps[1],qSteps[2],prob(0),
     {type:'rescue',icon:iw===1?'🔓':'🐾',label:iw===1?'Jaula do companheiro':'Base dos companheiros'},
-    q(3),q(4),q(5),prob(1),
+    qSteps[3],qSteps[4],qSteps[5],prob(1),
     {type:'bossIntro',icon:'⚔',label:'Arena de '+w2.boss},
     bossProb(0),bossProb(1),bossProb(2),
     {type:'victory',icon:'🏆'}
@@ -833,6 +975,8 @@ function freshState(){
     overlayOpen:true,started:false,finished:false,autoRun:false,queueOpen:false,
     villainHurt:0,villainDown:false,phraseIdx:0,currentQ:null,panelReturn:null,
     victoryAwarded:false,questionActive:false,finalBossIdx:-1,diamond49Awarded:false,
+    paidByPhase:{},usedPairs:{},replayPhase:false,rewardCapCoins:0,rewardCapStars:0,
+    trickExampleN:null,trickPractice:null,
     seed:state&&state.seed?state.seed:1,screen:'intro',currentN:null,pendingN:null,
     hintShown:false,timerRemaining:0,listenActive:false,restored:false,currentOpts:null,
     optPos:state&&state.optPos?state.optPos.slice():[],
@@ -875,6 +1019,9 @@ function saveGame(){
       timerRemaining:Math.round((state.timerRemaining||0)*10)/10,
       currentOpts:state.currentOpts||null,
       victoryAwarded:!!state.victoryAwarded,diamond49Awarded:!!state.diamond49Awarded,
+      paidByPhase:state.paidByPhase||{},usedPairs:state.usedPairs||{},
+      replayPhase:!!state.replayPhase,trickExampleN:state.trickExampleN,
+      trickPractice:state.trickPractice,
       optPos:state.optPos.slice(-24),optRank:state.optRank.slice(-24)};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   }catch(e){/* aparelho sem armazenamento: o código curto continua valendo */}
@@ -892,6 +1039,42 @@ function readSavedGame(){
   }catch(e){return null}
 }
 function clearSavedGame(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
+
+/* ================= Prêmio sem farm =================
+   Rejogar fase já vencida é treino: não paga moeda, estrela nem diamante
+   de novo. Na fase da fronteira, o total pago tem teto (o máximo que a
+   fase pode pagar numa vitória perfeita, contando combo e moedas do
+   caminho): errar, recomeçar e tentar de novo só completa a diferença que
+   nunca foi alcançada — nunca passa do teto, nem recarregando o código. */
+function setupPhaseRewards(ph){
+  var coins=0,stars=0,qcount=0;
+  STEPS.forEach(function(st){
+    if(st.type==='q'||st.type==='problem'||st.type==='boss'){
+      coins+=st.coins||0;qcount++;
+      if(st.type==='problem'||st.type==='boss')stars++;
+    }
+  });
+  state.rewardCapCoins=coins+2*Math.max(0,qcount-2)+PORTAL_COUNT*2;
+  state.rewardCapStars=stars;
+  state.usedPairs=usedPairsFromSteps(STEPS);
+  state.replayPhase=ph<state.maxPhase||(ph===50&&state.completed)||
+    (ph===49&&state.diamond49Awarded);
+}
+function awardReward(rawCoins,wantStar){
+  if(!state.rewardCapCoins)setupPhaseRewards(state.phase);
+  if(state.replayPhase)return {coins:0,star:0,replay:true,capped:false};
+  var paid=state.paidByPhase[state.phase]||
+    (state.paidByPhase[state.phase]={coins:0,stars:0});
+  var allowed=Math.max(0,Math.min(rawCoins,
+    state.rewardCapCoins-paid.coins,2047-state.coins));
+  paid.coins+=allowed;state.coins+=allowed;
+  var star=0;
+  if(wantStar&&paid.stars<state.rewardCapStars){
+    paid.stars++;
+    if(state.stars<255){state.stars++;star=1}
+  }
+  return {coins:allowed,star:star,replay:false,capped:allowed<rawCoins};
+}
 document.addEventListener('visibilitychange',function(){if(document.hidden){cancelVoice();saveGame()}});
 window.addEventListener('pagehide',saveGame);
 window.addEventListener('beforeunload',saveGame);
@@ -1478,9 +1661,12 @@ function update(dt){
   coinsWorld.forEach(function(cn){
     if(cn.taken)return;
     if(Math.abs(cn.x-hero.x)<46&&Math.abs(cn.y-(hero.y+52))<62){
-      cn.taken=true;state.coins=Math.min(2047,state.coins+1);updateHUD();sndCoin();
+      cn.taken=true;
+      var aw=awardReward(1,false);updateHUD();sndCoin();
       burst(cn.x,stage.clientHeight-118-cn.y,10,['#ffd23f','#fff3b0','#ffb703'],190);
-      say('Moeda! Tenho '+state.coins+(state.coins===1?' moeda! 🪙':' moedas! 🪙'));
+      say(aw.coins?'Moeda! Tenho '+state.coins+(state.coins===1?' moeda! 🪙':' moedas! 🪙')
+        :aw.replay?'Moeda de treino! Fase já vencida não paga de novo. 💛'
+        :'Moeda de treino! Limite de moedas alcançado. 💛');
     }
   });
   var groundScreenY=stage.clientHeight-118;
@@ -1782,7 +1968,7 @@ function showProfessor(){
 
 function showMap(){
   var html='<div class="kicker">🗺 Mapa da aventura</div><h2>48 fases + penúltima + final</h2>'+
-    '<p class="lead">Você destravou até a <b>Fase '+state.maxPhase+'</b>. Toque numa fase destravada para jogar nela — moedas, diamantes e companheiros vão com você. 🔒 é fase ainda trancada.</p>';
+    '<p class="lead">Você destravou até a <b>Fase '+state.maxPhase+'</b>. Toque numa fase destravada para jogar nela — moedas, diamantes e companheiros vão com você. 🔒 é fase ainda trancada. Rejogar fase já vencida é <b>treino</b>: não paga moedas, estrelas nem diamante de novo.</p>';
   WORLDS.forEach(function(w,wi){
     html+='<div class="map-world"><h3>'+w.bossIcon+' '+w.world+' · tabuada do '+w.base+' · chefão: '+w.boss+'</h3><div class="map-phases">';
     for(var i=1;i<=6;i++){
@@ -1841,7 +2027,7 @@ function showTeam(){
 }
 function showShop(){
   var html='<div class="kicker">🛍 Lojinha visual</div><h2>Enfeite o X!</h2>'+
-    '<p class="lead">Você tem <b>🪙 '+state.coins+' moedas</b> e <b>💎 '+state.diamonds+' diamantes</b>. Moeda é pouca em cada desafio — junte com calma. Diamante vem ao <b>capturar o chefão</b> de cada mundo. Toque num item comprado para vestir ou tirar.</p>'+
+    '<p class="lead">Você tem <b>🪙 '+state.coins+' moedas</b> e <b>💎 '+state.diamonds+' diamantes</b>. Moeda vem ao vencer desafios <b>pela primeira vez</b> — rejogar fase já vencida é treino e não paga de novo, então junte com calma. Diamante vem ao <b>capturar o chefão</b> de cada mundo, uma vez só. Toque num item comprado para vestir ou tirar.</p>'+
     '<div class="shop-grid">';
   SHOP.forEach(function(item,i){
     var owned=shopMaskHas(state.shopMask,i),eq=shopMaskHas(state.equippedMask,i);
@@ -1994,12 +2180,15 @@ function questionData(step,nOverride){
     var n=nOverride||step.n,f=problemFields(step,n);
     return {n:n,other:n,answer:f.answer,opts:optionsFor(f.answer,f.inverse?1:step.base),
       speakText:f.speak,hint:f.hint,tapText:f.tapText,inverse:f.inverse,
+      hintBase:step.base,hintN:n,hintMode:f.inverse?'count':'product',
       label:step.title,
       body:'<div class="problem-box">'+f.text+'</div>',
       bubble:'Probleminha! Pense com calma, você consegue! 🧩'};
   }
-  var base=state.phase<=48?baseOf(state.phase):step.a;
-  var flipped=(step.b===base&&step.a!==base);
+  /* a tabuada da conta vem do próprio passo: conta de revisão usa a
+     tabuada anterior, conta virada mantém o desenho fiel aos grupos */
+  var flipped=!!step.flipped;
+  var base=flipped?step.b:step.a;
   var other=nOverride||(flipped?step.a:step.b);
   var a=flipped?other:base,b=flipped?base:other;
   var missing=!!step.missing;
@@ -2010,6 +2199,7 @@ function questionData(step,nOverride){
       ?abilityLine()+'! '+a+' × '+base+' = '+base+' × '+a+'. Mas olha o desenho: '+a+' × '+base+' são '+a+' grupos de '+base+'. '+trickHint(base,a)
       :'São '+base+' grupos com '+other+' em cada um. '+trickHint(base,other);
   return {n:other,other:other,answer:answer,opts:optionsFor(answer,missing?1:base),
+    hintBase:base,hintN:other,hintMode:missing?'count':'product',
     speakText:missing
       ?'Quanto falta? '+base+' vezes quanto é igual a '+(base*other)+'?'
       :'Quanto é '+a+' vezes '+b+'?'+(flipped?' '+abilityLine().replace('⚡ ','')+'.':''),
@@ -2027,11 +2217,91 @@ function questionData(step,nOverride){
       :flipped?abilityLine()+': '+a+' × '+base+' são '+a+' grupos de '+base+'!'
       :a+' × '+b+' = ? São '+a+' grupos de '+b+'!'};
 }
-function neighborN(n){
-  /* pergunta equivalente de verdade: um passo só para o lado, nunca
-     dois degraus mais fácil depois do erro */
-  var pool=[n-1,n+1].filter(function(v){return v>=2&&v<=10&&v!==n});
-  return pool[Math.floor(Math.random()*pool.length)];
+function companionHint(key,q){
+  /* Cada companheiro muda o CONTEÚDO da dica (não só a frase de abertura),
+     sem entregar a resposta: somas parciais param antes do total, vizinhos
+     cercam sem dizer, pedaços vêm calculados mas quem junta é a criança. */
+  var base=q.hintBase,n=q.hintN,total=base*n;
+  function partials(step,count){
+    var out=[];
+    for(var i=1;i<count;i++)out.push(step*i);
+    return out.join(', ');
+  }
+  if(q.hintMode==='count'){
+    /* descobrir quantos grupos são: total e tamanho do grupo são dados */
+    if(key==='bolt')return 'Grupos piscando e somando '+base+' de cada vez: '+
+      partials(base,n)+'… conte as piscadas e some a última, que pousa em '+total+'.';
+    if(key==='dino')return 'Pisadas de '+base+': 👣 '+partials(base,n)+
+      '… conte as pisadas até chegar em '+total+', uma de cada vez.';
+    if(key==='luma')return 'Pense ao contrário com o truque do '+base+
+      ': qual fator, usando o truque, monta '+total+'? Teste um candidato de cada vez com o truque, sem chutar.';
+    if(key==='nina')return 'Olha os vizinhos na tabuada do '+base+': '+(total-base)+
+      ' vem logo antes de '+total+' e '+(total+base)+' logo depois. Conte os pulos de '+
+      base+' desde o começo até '+total+'.';
+    if(key==='teco')return 'Soma repetida devagar: '+base+' + '+base+' + '+base+
+      ' + … continue somando '+base+' até chegar em '+total+', marcando cada parcela com o dedo. Quantas parcelas você marcou?';
+    if(key==='pingo')return 'Desliza na reta pulando de '+base+' em '+base+': '+
+      partials(base,n)+'… o próximo pulo pousa em '+total+'. Conte os pulos!';
+    if(key==='faisca'){
+      var half=Math.max(1,Math.floor(n/2))*base;
+      return 'Quebra em pedaços: um pedaço de '+half+' e outro de '+(total-half)+
+        ' (juntos montam '+total+'). Conte quantos grupos de '+base+' cabem em cada pedaço e junte as duas contagens.';
+    }
+    return 'Acendo um grupo de '+base+' de cada vez: 💡 '+partials(base,n)+
+      '… e o último grupo aceso fecha em '+total+'. Conte os grupos acesos, sem pular nenhum.';
+  }
+  if(key==='bolt')return 'Grupos piscando um a um: '+partials(n,base)+
+    '… falta acender o último grupo de '+n+': some mais '+n+' e pronto.';
+  if(key==='dino')return 'Pisa comigo grupo por grupo: 👣 somando '+n+' a cada pisada — '+
+    partials(n,base)+'… dê a última pisada somando mais '+n+'.';
+  if(key==='luma'){
+    var w=WORLDS[base-2];
+    return (w?'Truque do '+base+': '+w.trickTitle+'. ':'')+trickHint(base,n);
+  }
+  if(key==='nina')return 'Olha as contas vizinhas: '+base+' × '+(n-1)+' = '+(base*(n-1))+
+    ' e '+base+' × '+(n+1)+' = '+(base*(n+1))+'. A sua resposta fica bem no meio, a um passo de '+base+' de cada vizinha.';
+  if(key==='teco'){
+    var parcels=[];
+    for(var i=0;i<base;i++)parcels.push(n);
+    return 'Soma repetida devagar, parcela por parcela: '+parcels.join(' + ')+
+      '. Some marcando cada parcela com o dedo, sem tropeçar.';
+  }
+  if(key==='pingo')return 'Desliza na reta numérica pulando de '+n+' em '+n+': 0, '+
+    partials(n,base)+'… o próximo pulo, do mesmo tamanho, pousa na resposta.';
+  if(key==='faisca'){
+    var big=Math.max(base,n),small=Math.min(base,n),part;
+    if(big>=7)part='5 × '+small+' = '+(5*small)+' e '+(big-5)+' × '+small+' = '+((big-5)*small);
+    else{
+      var h1=Math.ceil(big/2),h2=big-h1;
+      part=h1+' × '+small+' = '+(h1*small)+' e '+h2+' × '+small+' = '+(h2*small);
+    }
+    return 'Quebra em pedaços fáceis já calculados: '+part+'. Agora some os dois pedaços.';
+  }
+  var lamps=[];
+  for(var j=0;j<base;j++)lamps.push('💡['+n+']');
+  return 'Grupos acesos um por um: '+lamps.join(' ')+
+    ' — conte somando '+n+' a cada grupo aceso, sem se perder.';
+}
+function neighborN(step,n){
+  /* Troca após erro: fator vizinho (o mais perto possível) cujo par ainda
+     não apareceu nesta fase — nem nas perguntas que ainda vêm, nem no
+     exemplo/prática da carta do truque, nem em trocas anteriores. */
+  var base=step.tpl?step.base:(step.flipped?step.b:step.a);
+  if(!state.usedPairs)state.usedPairs=usedPairsFromSteps(STEPS);
+  var cands=[];
+  for(var v=2;v<=20;v++)if(v!==n)cands.push(v);
+  cands.sort(function(x,y){return Math.abs(x-n)-Math.abs(y-n)});
+  var best=null,bestDist=99;
+  cands.forEach(function(v){
+    if(state.usedPairs[pairKey(base,v)])return;
+    var d=Math.abs(v-n);
+    if(d<bestDist){bestDist=d;best=[v]}
+    else if(d===bestDist)best.push(v);
+  });
+  var chosen=best?best[Math.floor(Math.random()*best.length)]:n+1;
+  while(state.usedPairs[pairKey(base,chosen)])chosen++;
+  state.usedPairs[pairKey(base,chosen)]=1;
+  return chosen;
 }
 
 function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,restoreOpts){
@@ -2097,7 +2367,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
   function setOptsEnabled(on){optBtns.forEach(function(b){if(!state.answered&&!state.swapping)b.disabled=!on})}
   function hintHTML(){
     var intro=state.companion?COMPANIONS[state.companion].hintIntro:'';
-    return '💡 <b>Dica'+(state.companion?' de '+COMPANIONS[state.companion].name:'')+' (única desta fase):</b> '+intro+q.hint;
+    var body=state.companion?companionHint(state.companion,q):q.hint;
+    return '💡 <b>Dica'+(state.companion?' de '+COMPANIONS[state.companion].name:'')+' (única desta fase):</b> '+intro+body;
   }
   if(hintShown){
     hintBox.innerHTML=hintHTML();hintBox.className='hint-box show';hintBackBtn.style.display='';
@@ -2197,7 +2468,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
     }
     fb.className='feedback try show';
     announce((timedOut?'O tempo acabou. ':'Ainda não. ')+'A pergunta vai trocar por outra equivalente, com outros números.');
-    state.pendingN=neighborN(q.other);saveGame();
+    state.pendingN=neighborN(step,q.other);saveGame();
     fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi, próxima pergunta →</button>';
     speak(plainText(fb.innerHTML));
     var swapped=false;
@@ -2240,16 +2511,19 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         state.hintShown=false;state.listenActive=false;updateTimerPause();btn.classList.add('correct');
         optBtns.forEach(function(b){b.disabled=true});
         state.combo++;state.maxCombo=Math.max(state.maxCombo,state.combo);
-        var earned=(state.attempts===0?step.coins:Math.max(1,Math.ceil(step.coins/2)))+(state.combo>=3?2:0);
-        earned=Math.min(earned,Math.max(0,2047-state.coins)); /* teto do código curto: nada se perde ao salvar */
-        state.coins+=earned;
-        if(isProblem||isBoss)state.stars=Math.min(255,state.stars+1);
+        var rawEarned=(state.attempts===0?step.coins:Math.max(1,Math.ceil(step.coins/2)))+(state.combo>=3?2:0);
+        var awd=awardReward(rawEarned,isProblem||isBoss);
+        var earned=awd.coins;
         updateHUD();
         sndGood();setTimeout(sndCoin,180);
         hero.celebrate=1.1;hero.gesture=0.8;
         confettiAt(hero.x,stage.clientHeight-300);
         var praise=['Isso aí! 🎉','Mandou bem! ⭐','Conta certinha! 💪','Que rápido! 🚀'][Math.floor(Math.random()*4)];
-        fb.innerHTML=praise+' <b>+'+earned+' moedas</b>'+((isProblem||isBoss)?' · <b>+1 estrela ★</b>':'')+(state.combo>=3?' · 🔥 combo!':'')+(isBoss?' — golpe de número em '+boss.boss+'!':'');
+        fb.innerHTML=praise+(awd.replay
+          ?' <b>Treino de fase já vencida:</b> moedas e estrelas não pagam de novo — o prêmio vem nas fases novas! 💪'
+          :' <b>+'+earned+' moedas</b>'+(awd.star?' · <b>+1 estrela ★</b>':'')+
+            (awd.capped?' (limite de moedas alcançado)':''))+
+          (state.combo>=3?' · 🔥 combo!':'')+(isBoss?' — golpe de número em '+boss.boss+'!':'');
         fb.className='feedback good show';hintBox.className='hint-box';hintBackBtn.style.display='none';
         if(isBoss){
           sndHit();state.villainHurt=0.7;
@@ -2263,10 +2537,11 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
             state.villainDown=true;
             say(isFinal?'Nãooo! Minha conta… apagou…':(inWorldOf(state.phase)>=6?'A gaiola me pegou! Captura feita!':'Você me encurralou! Perdi mais um pedaço da região… recuando!'),boss.boss,true);
           }else say('Aaaai! Minha energia está enfraquecendo!',boss.boss,true);
-        }else say(praise+' +'+earned+' moedas! 🪙');
+        }else say(awd.replay?praise+' Treino feito! 💪':praise+' +'+earned+' moedas! 🪙');
         saveGame();
         speak(plainText(fb.innerHTML));
-        announce('Resposta certa! Mais '+earned+' moedas.');
+        announce(awd.replay?'Resposta certa! Treino de fase já vencida, sem moedas de novo.'
+          :'Resposta certa! Mais '+earned+' moedas.');
         cont.style.display='';cont.focus();
       }else{
         handleWrong(btn,false);
@@ -2325,11 +2600,15 @@ function startPhase(ph,save,opts){
       maxPhase:Math.max(save.maxPhase||ph,ph),completed:!!save.completed,
       sound:save.sound!==undefined?!!save.sound:(state?state.sound:true),
       maxCombo:save.maxCombo||0,combo:save.combo||0,
+      diamond49Awarded:!!save.diamond49Awarded,
+      paidByPhase:save.paidByPhase?JSON.parse(JSON.stringify(save.paidByPhase))
+        :(save.paidPhase?{[save.paidPhase]:{coins:save.paidCoins||0,stars:save.paidStars||0}}:{}),
       optPos:save.optPos||[],optRank:save.optRank||[]}
     :{coins:state.coins,diamonds:state.diamonds,stars:state.stars,companion:state.companion,
       unlockedMask:state.unlockedMask,shopMask:state.shopMask,equippedMask:state.equippedMask,
       maxPhase:Math.max(state.maxPhase||ph,ph),completed:state.completed,sound:state.sound,
       maxCombo:state.maxCombo,combo:state.combo,
+      diamond49Awarded:!!state.diamond49Awarded,paidByPhase:state.paidByPhase||{},
       optPos:state.optPos,optRank:state.optRank};
   if(state&&state.timerId){clearInterval(state.timerId);state.timerId=null}
   if('speechSynthesis' in window)window.speechSynthesis.cancel();
@@ -2345,6 +2624,8 @@ function startPhase(ph,save,opts){
   state.shopMask=keep.shopMask;state.equippedMask=keep.equippedMask;
   state.maxPhase=keep.maxPhase;state.completed=keep.completed;state.sound=keep.sound;
   state.maxCombo=keep.maxCombo;state.combo=keep.combo;
+  state.diamond49Awarded=keep.diamond49Awarded;state.paidByPhase=keep.paidByPhase;
+  setupPhaseRewards(ph);
   state.optPos=keep.optPos.slice();state.optRank=keep.optRank.slice();
   state.hearts=phaseHearts(ph);state.bossErrors=0;state.finalErrors=0;state.finalBossIdx=-1;
   state.screen='intro';state.currentN=null;state.pendingN=null;state.hintShown=false;
@@ -2366,6 +2647,7 @@ function startFresh(){
   var sound=state.sound;
   resetWorld();
   state.phase=1;state.sound=sound;state.screen='intro';state.restored=false;
+  setupPhaseRewards(1);
   state.optPos=[];state.optRank=[];state.combo=0;state.maxCombo=0;
   cameraX=0;updatePhaseLabels();updateHUD();
   saveSuppressed=false;
@@ -2417,13 +2699,14 @@ function showIntro(){
     kicker='Fase '+ph+' de 50 · '+w.world+' · Tabuada do '+w.base+' · ⏱ '+secs+'s por pergunta';
     lead='<p class="lead">'+w.bossIcon+' <b>'+w.boss+'</b> dominou a <b>'+w.region+'</b>: <b>'+w.boss+' '+w.trait+'</b>. A matemática está sumindo da vida por aqui — páginas sem numeração, receitas sem quantidades, remédios sem o número certo da medida.</p>'+
       '<p class="lead">Aprenda a <b>tabuada do '+w.base+'</b> com a carta do truque, <b>resgate um companheiro</b> e encurrale '+w.boss+' em <b>6 fases</b>, libertando a região parte por parte. Na sexta fase, vai para a <b>gaiola, com a captura feita</b>'+(state.maxPhase>ph+5?' (o 💎 diamante desta captura você já pegou)':' e você ganha <b>💎 1 diamante</b>')+'.</p>'+
-      '<p class="lead">⚡ E lembre: <b>virar a conta não muda o resultado</b> — é a habilidade que você aprendeu enfrentando '+prevBossName()+'.</p>'+rules;
+      '<p class="lead">⚡ E lembre: <b>virar a conta não muda o resultado</b> — é a habilidade que você aprendeu enfrentando '+prevBossName()+'.</p>'+
+      '<p class="lead">⏱ Tabuada nova entra <b>folgada</b>: <b>'+secs+' segundos por pergunta</b> nesta fase, apertando um pouquinho a cada fase deste mundo. No caminho também vêm <b>contas de revisão</b> das tabuadas anteriores, para não esquecer nenhuma.</p>'+rules;
   }else{
     var iw=inWorldOf(ph);
     bubbleLine=w.boss+' sem saída! Fase '+ph+', lá vou eu! 🏃';
     kicker='Fase '+ph+' de 50 · '+w.world+' · Tabuada do '+w.base+' · ⏱ '+secs+'s por pergunta';
     lead='<p class="lead">🗺 Você já libertou <b>'+(iw-1)+' de 6 partes</b> da '+w.region+'! <b>'+w.boss+'</b> recuou, sem saída, para <b>'+phaseName(ph)+'</b>. '+(iw===6?'Este é o <b>último refúgio</b>: vencendo aqui, vai para a <b>gaiola, com a captura feita</b>'+(state.maxPhase>ph?' (o 💎 diamante desta captura você já pegou)':' e você ganha <b>💎 1 diamante</b>')+'!':'Vença esta fase e ele perde mais um pedaço da região.')+'</p>'+
-      '<p class="lead">🪙 Suas <b>'+state.coins+' moedas</b>, <b>💎 '+state.diamonds+' diamantes</b> e <b>'+state.stars+' estrelas</b> vieram com você'+(compName?', e <b>'+compName+'</b> continua ao seu lado (na base você pode trocar de companheiro)':'')+'. A <b>dica única renovou</b>. ⏱ Relógio: <b>'+secs+' segundos por pergunta</b> (probleminha ganha tempo de leitura) — o tempo é pensado para a tabuada desta fase.</p>'+rules;
+      '<p class="lead">🪙 Suas <b>'+state.coins+' moedas</b>, <b>💎 '+state.diamonds+' diamantes</b> e <b>'+state.stars+' estrelas</b> vieram com você'+(compName?', e <b>'+compName+'</b> continua ao seu lado (na base você pode trocar de companheiro)':'')+'. A <b>dica única renovou</b>. ⏱ Relógio: <b>'+secs+' segundos por pergunta</b> (probleminha ganha tempo de leitura). Dentro deste mundo o relógio aperta um pouquinho a cada fase; ao trocar de tabuada, ele volta a folgar para aprender o truque novo. Também vêm <b>contas de revisão</b> das tabuadas anteriores.</p>'+rules;
   }
   say(bubbleLine);
   showOverlay(
@@ -2433,11 +2716,12 @@ function showIntro(){
    '<div style="margin:0 0 12px">'+
      '<button class="btn btn-ghost" id="listenBtn">🔊 Ouvir a missão da Fase '+ph+'</button>'+
    '</div><p class="lead" aria-label="Legenda completa da missão falada">📝 <b>Legenda da missão:</b> '+missionText(ph)+'</p>'+lead+
+   (state.replayPhase?'<p class="lead">🔁 <b>Fase já vencida:</b> rejogar é treino — <b>moedas, estrelas e diamante não pagam de novo</b>. O prêmio vem nas fases novas!</p>':'')+
    ((state.restored||ph>1||state.coins>0||state.unlockedMask)
      ?'<p class="lead" style="text-align:center">💾 '+(state.restored?'Você voltou! Seu progresso estava guardado <b>neste aparelho</b>.':'Seu progresso fica guardado <b>neste aparelho</b> por 12 horas.')+' Vai jogar outra pessoa neste aparelho? Toque em <b>Começar do zero</b> ou digite o código dela.</p>'
      :'')+
    '<div class="code-row">'+
-     '<input id="introCodeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXXX-XXXX-XXXX" aria-label="Digite seu código curto para continuar de onde parou">'+
+     '<input id="introCodeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXXX-XXXX-XXXX-XXXX" aria-label="Digite seu código curto para continuar de onde parou">'+
      '<button class="btn btn-ghost" id="introLoadBtn" type="button">⌨ Continuar pelo código</button>'+
    '</div><p class="code-msg" id="introCodeMsg" aria-live="polite"></p>'+
    '<button class="btn btn-ghost" id="freshBtn" type="button" style="margin-top:6px">↩ Começar do zero (apaga o salvamento deste aparelho)</button>');
@@ -2491,39 +2775,71 @@ function openStep(){
   else if(step.type==='finalIntro')showFinalIntro();
   else if(step.type==='victory')showVictory();
 }
+function trickPairs(base){
+  /* Exemplo e prática da carta usam contas que NÃO caem nesta fase:
+     a carta ensina o método sem entregar nenhuma resposta da fase. */
+  if(state.trickExampleN&&state.trickPractice)
+    return {exN:state.trickExampleN,practice:state.trickPractice};
+  if(!state.usedPairs)state.usedPairs=usedPairsFromSteps(STEPS);
+  var rng=rngFrom((state.seed||1)+state.phase*131);
+  var exN=null;
+  var exCands=shuffleWith([6,7,8,9,10,5,4,3],rng).concat(shuffleWith([11,12,13],rng));
+  for(var i=0;i<exCands.length;i++)
+    if(!state.usedPairs[pairKey(base,exCands[i])]){exN=exCands[i];break}
+  if(exN===null)exN=14;
+  state.usedPairs[pairKey(base,exN)]=1;
+  var practice=null;
+  var aCands=state.phase===49?[7,8,6,9,5,4,3,2]
+    :(base>2?Array.from({length:base-2},function(_,k){return base-1-k}):[2]);
+  var bCands=shuffleWith([6,7,8,9,10,5,4,3,2],rng).concat(shuffleWith([11,12,13,14],rng));
+  outer:
+  for(var ai=0;ai<aCands.length;ai++)
+    for(var bi=0;bi<bCands.length;bi++)
+      if(!state.usedPairs[pairKey(aCands[ai],bCands[bi])]){
+        practice=[aCands[ai],bCands[bi]];break outer;
+      }
+  if(!practice)practice=[2,15];
+  state.usedPairs[pairKey(practice[0],practice[1])]=1;
+  state.trickExampleN=exN;state.trickPractice=practice;
+  return {exN:exN,practice:practice};
+}
 function showTrick(){
   state.panelReturn=showTrick;state.questionActive=false;state.screen='step';saveGame();
   var ph=state.phase;
   if(ph===49){
     say('Revisão sem pressa antes da batalha final! 💡');
+    var tp49=trickPairs(9);
     showOverlay(
      '<div class="kicker">💡 Revisão sem pressa</div><h2>Todos os truques juntos</h2>'+
      '<div class="trick-card"><p class="lead" style="margin:0">🃏 <b>2</b> é o dobro · <b>3</b> é dobro + ele mesmo · <b>4</b> é o dobro do dobro · <b>5</b> conta de cinco em cinco · <b>6</b> é 5 grupos + 1 · <b>7</b> é 5 grupos + 2 · <b>8</b> dobra três vezes · <b>9</b> é 10 grupos − 1.</p>'+
-     '<p class="lead" style="margin:8px 0 0">⚡ E sempre: <b>virar a conta não muda o resultado</b>. O primeiro número é a quantidade de <b>grupos</b>; o segundo, quanto há <b>em cada grupo</b>.</p></div>'+
-     practiceHTML(7+Math.floor(rngFrom(state.seed+49)()*2),6+Math.floor(rngFrom(state.seed+50)()*4))+
+     '<p class="lead" style="margin:8px 0 0">⚡ E sempre: <b>virar a conta não muda o resultado</b>. O primeiro número é a quantidade de <b>grupos</b>; o segundo, quanto há <b>em cada grupo</b>. Nenhuma conta desta revisão cai pronta aqui: quem monta é você, com o truque.</p></div>'+
+     practiceHTML(tp49.practice[0],tp49.practice[1])+
      '<button class="btn btn-primary sticky-cta" id="trickGo">Entendi! Correr →</button>');
-    wirePractice(7+Math.floor(rngFrom(state.seed+49)()*2),6+Math.floor(rngFrom(state.seed+50)()*4));
+    wirePractice(tp49.practice[0],tp49.practice[1]);
     document.getElementById('trickGo').onclick=function(){sndGood();hero.celebrate=0.8;completeStepAndAdvance()};
+    saveGame();
     return;
   }
   var w=worldOf(ph),base=w.base,iw=inWorldOf(ph);
   say('O truque do '+base+' é o meu ponto fraco… digo, nada!',w.boss,true);
+  var tp=trickPairs(base),exN=tp.exN;
   var table='';
-  for(var n=1;n<=10;n++)table+='<div>'+base+' × '+n+' = '+(base*n)+'</div>';
+  for(var n=1;n<=10;n++)table+='<div>'+base+' × '+n+' = ?</div>';
   var demoGroups='';
-  for(var g=0;g<base;g++){demoGroups+='<div class="trick-group'+(g%2?' orange':'')+'" aria-hidden="true">';for(var i=0;i<6;i++)demoGroups+='<i></i>';demoGroups+='</div>'}
+  for(var g=0;g<base;g++){demoGroups+='<div class="trick-group'+(g%2?' orange':'')+'" aria-hidden="true">';for(var i=0;i<exN;i++)demoGroups+='<i></i>';demoGroups+='</div>'}
   showOverlay(
    '<div class="kicker">💡 '+(iw===1?'Carta do truque':'Treino sem pressa')+' · Tabuada do '+base+'</div><h2>'+w.trickTitle+'</h2>'+
-   '<div class="trick-card"><p class="lead">'+w.trick(6)+'</p>'+
+   '<div class="trick-card"><p class="lead">Exemplo do truque (esta conta não cai nesta fase): '+w.trick(exN)+'</p>'+
    '<div class="trick-demo">'+demoGroups+'</div>'+
-   '<p class="lead" style="text-align:center;margin:0"><b>'+base+' × 6 = '+base+' grupos de 6 bloquinhos.</b> O primeiro número é a quantidade de grupos; o segundo, quanto há em cada grupo.</p></div>'+
-   '<p class="lead">📜 <b>Carta da tabuada do '+base+'</b> — guarde na memória:</p>'+
+   '<p class="lead" style="text-align:center;margin:0"><b>'+base+' × '+exN+' = '+base+' grupos de '+exN+' bloquinhos.</b> O primeiro número é a quantidade de grupos; o segundo, quanto há em cada grupo.</p></div>'+
+   '<p class="lead">📜 <b>Carta da tabuada do '+base+'</b> — complete de cabeça, sem respostas prontas: o truque monta cada uma.</p>'+
    '<div class="table-grid">'+table+'</div>'+
-   practiceHTML(base,6+Math.floor(rngFrom(state.seed+state.phase)()*4))+
+   practiceHTML(tp.practice[0],tp.practice[1])+
    '<p class="lead" style="text-align:center">⚠ Você tem <b>uma dica só nesta fase</b> e <b>'+phaseHearts(ph)+' corações</b>. No chefão: <b>3 probleminhas, só 1 erro</b>. Guarde a dica para quando travar de verdade!</p>'+
    '<button class="btn btn-primary sticky-cta" id="trickGo">Entendi! Correr →</button>');
-  wirePractice(base,6+Math.floor(rngFrom(state.seed+state.phase)()*4));
+  wirePractice(tp.practice[0],tp.practice[1]);
   document.getElementById('trickGo').onclick=function(){sndGood();hero.celebrate=0.8;completeStepAndAdvance()};
+  saveGame();
 }
 function practiceHTML(a,b){
   var opts=optionsFor(a*b,a);
@@ -2731,6 +3047,18 @@ function showBossRetry(){
   state.seed=Math.floor(Math.random()*2147483647)+1;
   var fresh=buildSteps(state.phase,state.seed);
   for(var j=state.step;j<STEPS.length&&j<fresh.length;j++)STEPS[j]=fresh[j];
+  if(!state.usedPairs)state.usedPairs={};
+  for(var bj=state.step;bj<STEPS.length;bj++){
+    var bst=STEPS[bj];
+    if(bst.type!=='boss')continue;
+    if(state.usedPairs[pairKey(bst.base,bst.n)]){
+      var bcands=[8,9,10,7,6,5,11,12,4,3,2,13,14,15,16,17,18,19,20];
+      for(var bc=0;bc<bcands.length;bc++)
+        if(!state.usedPairs[pairKey(bst.base,bcands[bc])]){bst.n=bcands[bc];break}
+      while(state.usedPairs[pairKey(bst.base,bst.n)])bst.n++;
+    }
+    state.usedPairs[pairKey(bst.base,bst.n)]=1;
+  }
   state.bossHP=3;state.bossMax=3;state.bossErrors=0;state.villainDown=false;updateHUD();saveGame();
   say('De volta à arena! Desta vez, só um erro — e eu não erro! ⚔');
   showOverlay(
@@ -2801,7 +3129,7 @@ function showVictory(){
     for(var n=1;n<=10;n++)table+='<div>'+w.base+' × '+n+' = '+(w.base*n)+'</div>';
   }else{
     story='🗺 <b>'+w.boss+'</b> ficou <b>sem saída</b> e <b>perdeu mais um pedaço da região</b> — recuou para <b>'+phaseName(next)+'</b>'+(comp2?', e <b>'+comp2.name+'</b> continua livre ao seu lado':'')+'. Você já libertou <b>'+iw+' de 6 partes</b> da '+w.region+'. <b>Passou de fase: avança para a próxima, sem voltar!</b>';
-    journey='<p class="lead" style="margin:0">🗺 Na <b>Fase '+next+' ('+phaseName(next)+')</b> você terá <b>'+phaseTime(next,false,false)+' segundos por pergunta</b>, <b>'+phaseHearts(next)+' corações</b> e a <b>dica única renovada</b>. Moedas, diamantes, estrelas'+(comp2?' e '+comp2.name:'')+' vão com você. O tempo de cada fase é pensado para a tabuada dela, conforme você pratica.</p>';
+    journey='<p class="lead" style="margin:0">🗺 Na <b>Fase '+next+' ('+phaseName(next)+')</b> você terá <b>'+phaseTime(next,false,false)+' segundos por pergunta</b>, <b>'+phaseHearts(next)+' corações</b> e a <b>dica única renovada</b>. Moedas, diamantes, estrelas'+(comp2?' e '+comp2.name:'')+' vão com você. O relógio aperta um pouquinho dentro de cada mundo e volta a folgar quando a tabuada muda.</p>';
   }
   showOverlay(
    '<div class="trophy" aria-hidden="true">🏆</div>'+
@@ -2939,6 +3267,22 @@ function restoreSavedGame(d){
   state.finalBossIdx=(d.finalBossIdx===undefined?-1:d.finalBossIdx);
   state.hintUsedInPhase=!!d.hintUsedInPhase;state.attempts=clampNum(d.attempts,0,99,0);
   state.victoryAwarded=!!d.victoryAwarded;state.diamond49Awarded=!!d.diamond49Awarded||(d.maxPhase>=50);state.screen=d.screen;
+  state.paidByPhase={};
+  if(d.paidByPhase&&typeof d.paidByPhase==='object')
+    Object.keys(d.paidByPhase).forEach(function(k){
+      var ph2=+k,p=d.paidByPhase[k]||{};
+      if(ph2>=1&&ph2<=50)state.paidByPhase[ph2]={
+        coins:clampNum(p.coins,0,511,0),stars:clampNum(p.stars,0,63,0)};
+    });
+  if(d.usedPairs&&typeof d.usedPairs==='object')
+    Object.keys(d.usedPairs).forEach(function(k){
+      if(/^\d+x\d+$/.test(k))state.usedPairs[k]=1;
+    });
+  state.trickExampleN=clampNum(d.trickExampleN,2,16,0)||null;
+  state.trickPractice=(Array.isArray(d.trickPractice)&&d.trickPractice.length===2)
+    ?[clampNum(d.trickPractice[0],2,16,2),clampNum(d.trickPractice[1],2,16,6)]:null;
+  state.replayPhase=d.phase<state.maxPhase||(d.phase===50&&state.completed)||
+    (d.phase===49&&state.diamond49Awarded);
   if(d.big){document.body.classList.add('big');bigBtn.setAttribute('aria-pressed','true')}
   soundBtn.setAttribute('aria-pressed',state.sound?'true':'false');
   soundBtn.textContent=state.sound?'🔊 Som':'🔇 Som';
@@ -2961,7 +3305,7 @@ function restoreSavedGame(d){
       bossFill.style.width=(state.bossMax?state.bossHP/state.bossMax*100:0)+'%';
     }
     setObjective(objectiveForStep());
-    var safeN=clampNum(d.pendingN||d.currentN,1,10,0);
+    var safeN=clampNum(d.pendingN||d.currentN,1,20,0);
     showQuestion(step,step.type==='boss',step.type==='problem',
       safeN||undefined,true,!!d.hintShown,
       {remaining:d.timerRemaining,answered:d.screen==='answered',opts:d.currentOpts});
@@ -2987,7 +3331,7 @@ function restoreSavedGame(d){
        começar com as mesmas perguntas na mesma ordem */
     state.seed=Math.floor(Math.random()*2147483647)+1;
     STEPS=buildSteps(1,state.seed);computeLayout();
-    resetWorld();updatePhaseLabels();updateHUD();
+    resetWorld();state.phase=1;setupPhaseRewards(1);updatePhaseLabels();updateHUD();
     saveSuppressed=false;
     showIntro();
   }
