@@ -35,7 +35,7 @@ button:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
 .logo{font-family:"Baloo 2",cursive;font-weight:800;font-size:1.45rem;line-height:1;margin-right:auto;display:flex;align-items:center;gap:10px;text-shadow:0 3px 0 rgba(0,0,0,.45)}
 .x-badge{width:46px;height:46px;border-radius:12px;background:linear-gradient(145deg,var(--orange),var(--gold));display:grid;place-items:center;font-size:1.7rem;transform:rotate(-6deg);box-shadow:0 5px 0 var(--orange-d),0 10px 18px rgba(0,0,0,.45);flex:none;color:#fff}
 .logo small{display:block;font-family:"Nunito";font-size:.7rem;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan)}
-.pill{background:rgba(10,14,38,.85);border:2px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 14px;font-weight:900;display:inline-flex;align-items:center;gap:7px;min-height:42px}
+.pill{background:rgba(10,14,38,.85);border:2px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 14px;font-weight:900;display:inline-flex;align-items:center;gap:7px;min-height:44px}
 .pill .coin-ic{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,var(--gold) 65%,#d98e00);display:inline-grid;place-items:center;color:#8a5a00;font-size:.72rem;box-shadow:inset 0 0 0 2px #d98e00}
 .pill .star-ic{color:var(--gold)}
 .pill.hearts{color:#ff8fa3;letter-spacing:2px}
@@ -312,6 +312,9 @@ footer{margin-top:14px;text-align:center;color:#aebadd;font-weight:800;font-size
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+.libras-note,.autoria{font-size:.82rem;color:#aebadd;text-align:center;margin:10px 4px 2px;line-height:1.45}
+body.big .lead,body.big .btn,body.big .bubble{font-size:1.18rem}
+button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -332,7 +335,7 @@ footer{margin-top:14px;text-align:center;color:#aebadd;font-weight:800;font-size
   </header>
 
   <main class="stage" id="stage">
-    <canvas id="game" aria-label="Mundo de blocos do X da Questão: o X corre, pula, coleta moedas, resgata companheiros e enfrenta os chefões que querem tirar a matemática da vida"></canvas>
+    <canvas id="game" role="img" aria-label="Mundo de blocos do X da Questão: o X corre, pula, coleta moedas, resgata companheiros e enfrenta os chefões que querem tirar a matemática da vida"></canvas>
     <div class="flash" id="flash" aria-hidden="true"></div>
     <div class="objective" id="objective"><small>Objetivo</small><span id="objectiveText">Ouça a missão e comece a correr!</span></div>
     <div class="minimap" aria-hidden="true">
@@ -346,7 +349,7 @@ footer{margin-top:14px;text-align:center;color:#aebadd;font-weight:800;font-size
     <button class="bubble" id="bubble" aria-label="Fala do X. Toque para ele falar e fazer um gesto">
       <span class="who" id="bubbleWho">X</span><span id="bubbleText">Os vilões querem apagar a matemática, mas eu não deixo!</span>
     </button>
-    <section class="overlay" id="overlay" aria-live="polite"></section>
+    <section class="overlay" id="overlay"></section>
   </main>
 
   <nav class="controls" aria-label="Controles do jogo">
@@ -361,6 +364,8 @@ footer{margin-top:14px;text-align:center;color:#aebadd;font-weight:800;font-size
   <p class="sr-only" id="liveRegion" aria-live="assertive"></p>
 
   <footer>
+    <p class="libras-note">🤟 <b>Libras:</b> avatar parado, sem tradução automática. A janela de Libras só entra com intérprete humano. · <b>Legenda:</b> tudo que é falado aparece escrito na tela.</p>
+    <p class="autoria">X da Questão — criado em 2022, atualizado e reestruturado em 2026 por <b>Carlos Eduardo Azevedo Rodrigues</b>, tecnólogo em Gestão da Tecnologia da Informação (UNIFRAN, 2017). Grátis, sem cadastro, sem ranking, sem chat e sem anúncio.</p>
     <nav class="discreet-row" aria-label="Links secundários">
       <button class="discreet-btn" id="teacherBtn2" type="button" title="Sugestão de cronograma para a aula de tecnologia (40 minutos)">🍎 Professor</button>
       <button class="discreet-btn" id="sobreToggleBtn" type="button" aria-expanded="false" aria-controls="sobre">Sobre / quem fez</button>
@@ -576,7 +581,7 @@ function encodeCode(s){
     [Math.min(2047,Math.max(0,s.coins|0)),11],[Math.min(63,Math.max(0,s.diamonds|0)),6],
     [Math.min(255,Math.max(0,s.stars|0)),8],
     [s.companion?COMP_KEYS.indexOf(s.companion)+1:0,4],
-    [s.unlockedMask|0,8],[s.shopMask|0,6],[s.completed?1:0,1]
+    [(s.unlockedMask|0)&255,8],[(s.shopMask|0)&63,6],[s.completed?1:0,1]
   ];
   var v=0n;
   fields.forEach(function(f){v=(v<<BigInt(f[1]))|BigInt(f[0])});
@@ -656,6 +661,13 @@ function loadCodeFrom(inputId,msgId){
   var inp=document.getElementById(inputId),msg=document.getElementById(msgId);
   var save=decodeCode(inp?inp.value:'');
   if(!save){if(msg)msg.textContent='Hmm, esse código não conferiu. Confira letra por letra e tente de novo. 💛';sndTry();return}
+  var hasProgress=state&&(state.phase>1||state.step>0||state.coins>0||state.unlockedMask);
+  if(hasProgress&&inp&&inp.getAttribute('data-confirm-code')!==inp.value){
+    inp.setAttribute('data-confirm-code',inp.value);
+    if(msg)msg.textContent='⚠ Esse código volta para a Fase '+save.phase+' e troca o progresso atual deste aparelho. Toque de novo para confirmar.';
+    announce('Código da Fase '+save.phase+'. Toque de novo para confirmar e trocar o progresso atual.');
+    sndTry();return;
+  }
   if(msg)msg.textContent='Código aceito! Voltando para a Fase '+save.phase+'… 🚀';
   sndFanfare();
   startPhase(save.phase,save);
@@ -820,7 +832,7 @@ function freshState(){
     sound:state?state.sound:true,answered:false,attempts:0,hintUsedInPhase:false,
     overlayOpen:true,started:false,finished:false,autoRun:false,queueOpen:false,
     villainHurt:0,villainDown:false,phraseIdx:0,currentQ:null,panelReturn:null,
-    victoryAwarded:false,questionActive:false,finalBossIdx:-1,
+    victoryAwarded:false,questionActive:false,finalBossIdx:-1,diamond49Awarded:false,
     seed:state&&state.seed?state.seed:1,screen:'intro',currentN:null,pendingN:null,
     hintShown:false,timerRemaining:0,listenActive:false,restored:false,currentOpts:null,
     optPos:state&&state.optPos?state.optPos.slice():[],
@@ -862,7 +874,7 @@ function saveGame(){
       attempts:state.attempts,currentN:state.currentN,pendingN:state.pendingN,
       timerRemaining:Math.round((state.timerRemaining||0)*10)/10,
       currentOpts:state.currentOpts||null,
-      victoryAwarded:!!state.victoryAwarded,
+      victoryAwarded:!!state.victoryAwarded,diamond49Awarded:!!state.diamond49Awarded,
       optPos:state.optPos.slice(-24),optRank:state.optRank.slice(-24)};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
   }catch(e){/* aparelho sem armazenamento: o código curto continua valendo */}
@@ -880,7 +892,7 @@ function readSavedGame(){
   }catch(e){return null}
 }
 function clearSavedGame(){try{localStorage.removeItem(SAVE_KEY)}catch(e){}}
-document.addEventListener('visibilitychange',function(){if(document.hidden)saveGame()});
+document.addEventListener('visibilitychange',function(){if(document.hidden){cancelVoice();saveGame()}});
 window.addEventListener('pagehide',saveGame);
 window.addEventListener('beforeunload',saveGame);
 
@@ -914,18 +926,27 @@ function sndStep(){tone(180,.05,0,'triangle',.035)}
 function sndDiamond(){[1568,2093,2637].forEach(function(f,i){tone(f,.3,i*.1,'sine',.12)})}
 
 /* ================= Voz ================= */
+function cancelVoice(){try{if('speechSynthesis' in window)window.speechSynthesis.cancel()}catch(e){}}
+function plainText(html){var d=document.createElement('div');d.innerHTML=String(html||'');return (d.textContent||'').replace(/\s+/g,' ').trim()}
 function speak(text,villainVoice,onDone){
   try{
-    if(!state.sound||!('speechSynthesis' in window)){if(onDone)onDone();return}
+    if(!state.sound||!('speechSynthesis' in window)){if(onDone)onDone();return false}
     window.speechSynthesis.cancel();
     var u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';
     u.rate=villainVoice?0.82:0.98;u.pitch=villainVoice?0.55:1.18;
     var vs=window.speechSynthesis.getVoices(),pt=null;
-    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf('pt')===0){pt=vs[i];break}}
+    for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().replace('_','-')==='pt-br'){pt=vs[i];break}}
+    if(!pt)for(var i=0;i<vs.length;i++){if(vs[i].lang&&vs[i].lang.toLowerCase().indexOf('pt')===0){pt=vs[i];break}}
     if(pt)u.voice=pt;
     if(onDone){u.onend=onDone;u.onerror=onDone}
     window.speechSynthesis.speak(u);
-  }catch(e){if(onDone)onDone()}
+    return true;
+  }catch(e){if(onDone)onDone();return false}
+}
+function speakOrWarn(text,villainVoice,onDone){
+  if(!state.sound){say('O som está desligado! Toque em 🔊 Som, lá em cima, para ouvir. 💛');
+    announce('O som está desligado. Toque no botão Som para ligar e ouvir.');if(onDone)onDone();return}
+  speak(text,villainVoice,onDone);
 }
 if('speechSynthesis' in window){
   window.speechSynthesis.getVoices();
@@ -1555,8 +1576,8 @@ window.addEventListener('keyup',function(e){
 });
 
 /* ================= Overlays base ================= */
-function showOverlay(html){overlay.innerHTML=html;overlay.className='overlay show';state.overlayOpen=true;overlay.scrollTop=0}
-function hideOverlay(){overlay.className='overlay';overlay.innerHTML='';state.overlayOpen=false;state.questionActive=false}
+function showOverlay(html){cancelVoice();overlay.innerHTML=html;overlay.className='overlay show';state.overlayOpen=true;overlay.scrollTop=0}
+function hideOverlay(){cancelVoice();overlay.className='overlay';overlay.innerHTML='';state.overlayOpen=false;state.questionActive=false}
 function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 /* Posição (A–D) e tamanho relativo da resposta certa são equilibrados ao
    longo da partida e nunca repetem três vezes seguidas: nada de padrão
@@ -1602,8 +1623,7 @@ function optionsFor(answer,stepSize){
   for(var r0=0;r0<=3;r0++)if(below.length>=r0&&above.length>=3-r0)feasible.push(r0);
   if(!feasible.length)feasible=[Math.min(3,below.length)];
   var rank=pickBalanced(state.optRank,feasible);
-  var distractors=shuffle(below.slice(0,Math.max(rank,below.length>4?4:below.length))).slice(0,rank)
-    .concat(shuffle(above.slice(0,Math.max(3-rank,above.length>4?4:above.length))).slice(0,3-rank));
+  var distractors=shuffle(below).slice(0,rank).concat(shuffle(above).slice(0,3-rank));
   while(distractors.length<3){ /* rede de segurança: completa sem repetir */
     var extra=answer+distractors.length+3;
     if(distractors.indexOf(extra)<0)distractors.push(extra);
@@ -1749,6 +1769,14 @@ function showProfessor(){
   document.getElementById('teacherCodeBtn').onclick=function(){
     copyCodeText(encodeCode(saveSnapshot()),document.getElementById('teacherMsg'));
   };
+  try{var hist2=JSON.parse(localStorage.getItem('x-da-questao-historico')||'[]');
+    if(hist2.length){var rows=hist2.slice().sort(function(a,b){return a.fase-b.fase}).map(function(h){
+      return '<tr><td>'+h.fase+'</td><td>'+(h.avaliacao==='gostei'?'😍 gostei':h.avaliacao==='dificil'?'😖 difícil':'😐 mais ou menos')+
+      '</td><td>'+h.moedas+'</td><td>💎 '+h.diamantes+'</td><td>'+h.estrelas+' ★</td></tr>'}).join('');
+      var box=document.createElement('div');box.className='teacher-note';
+      box.innerHTML='<b>📋 Registro desta partida (neste aparelho):</b><table style="width:100%;border-collapse:collapse;margin-top:6px">'+
+      '<tr><th>Fase</th><th>Avaliação da criança</th><th>Moedas</th><th>Diamantes</th><th>Estrelas</th></tr>'+rows+'</table>';
+      overlay.appendChild(box);}}catch(e){}
   announce('Painel do professor: sugestão de cronograma para aula de tecnologia de 40 minutos.');
 }
 
@@ -2066,32 +2094,35 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
   var fb=document.getElementById('fb'),hintBox=document.getElementById('hintBox'),
       cont=document.getElementById('continueBtn'),optBtns=overlay.querySelectorAll('.opt'),
       hintBtn=document.getElementById('hintBtn'),hintBackBtn=document.getElementById('hintBackBtn');
+  function setOptsEnabled(on){optBtns.forEach(function(b){if(!state.answered&&!state.swapping)b.disabled=!on})}
   function hintHTML(){
     var intro=state.companion?COMPANIONS[state.companion].hintIntro:'';
     return '💡 <b>Dica'+(state.companion?' de '+COMPANIONS[state.companion].name:'')+' (única desta fase):</b> '+intro+q.hint;
   }
   if(hintShown){
     hintBox.innerHTML=hintHTML();hintBox.className='hint-box show';hintBackBtn.style.display='';
+    optBtns.forEach(function(b){b.disabled=true});
     state.hintShown=true;updateTimerPause();
   }
   var listenToken=0;
   document.getElementById('listenQ').onclick=function(){
     sndClick();say(q.bubble);
     var token=++listenToken;
-    state.listenActive=true;updateTimerPause();
+    state.listenActive=true;updateTimerPause();setOptsEnabled(false);
     function doneListen(){
       if(token!==listenToken)return;
-      state.listenActive=false;updateTimerPause();
+      state.listenActive=false;updateTimerPause();if(!state.hintShown)setOptsEnabled(true);
     }
-    speak(q.speakText,false,doneListen);
+    speakOrWarn(q.speakText+' Alternativas: '+q.opts.map(function(o,i){return 'ABCD'.charAt(i)+', '+o}).join('. ')+'.',false,doneListen);
     /* se a voz do aparelho travar e nunca avisar que acabou, o relógio
        volta sozinho — mas só o toque mais recente manda nisso */
     setTimeout(doneListen,12000);
   };
   function revealHint(){
     if(state.hintUsedInPhase||state.answered||state.swapping)return false;
-    state.hintUsedInPhase=true;hintShown=true;state.hintShown=true;updateTimerPause();saveGame();
+    state.hintUsedInPhase=true;hintShown=true;state.hintShown=true;updateTimerPause();setOptsEnabled(false);saveGame();
     hintBox.innerHTML=hintHTML();hintBox.className='hint-box show';
+    speak(plainText(hintHTML()));
     hintBtn.disabled=true;hintBtn.textContent='💡 Dica já usada nesta fase';
     hintBackBtn.style.display='';
     say('Dica dada! O relógio parou — lê com calma e volta para responder! 💪');
@@ -2101,7 +2132,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
   }
   hintBtn.onclick=function(){sndPop();revealHint()};
   hintBackBtn.onclick=function(){
-    sndClick();hintShown=false;state.hintShown=false;updateTimerPause();saveGame();overlay.scrollTop=0;
+    sndClick();hintShown=false;state.hintShown=false;updateTimerPause();setOptsEnabled(true);saveGame();overlay.scrollTop=0;
     var first=null;optBtns.forEach(function(b){if(!first&&!b.disabled)first=b});
     if(first)setTimeout(function(){first.focus({preventScroll:true})},80);
     say(q.bubble);
@@ -2113,7 +2144,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
     optBtns.forEach(function(b){b.disabled=true});
     sndTry();hero.dizzy=0.8;updateHUD();
     overlay.classList.remove('shake');void overlay.offsetWidth;if(!reduced)overlay.classList.add('shake');
-    var head=(timedOut?'⏱ <b>O tempo acabou!</b> Sem vergonha':'Quase! Sem vergonha')+' — errar é treinar. 💛 ';
+    var heads=['Quase! Sem vergonha','Boa tentativa!','Respira, você está treinando','Errar aqui é treinar'];
+    var head=(timedOut?'⏱ <b>O tempo acabou!</b> Sem vergonha':heads[Math.floor(Math.random()*heads.length)])+' — errar é treinar. 💛 ';
     if(isFinal){
       state.finalErrors++;updateHUD();
       if(state.finalErrors>=2){
@@ -2121,7 +2153,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         fb.innerHTML=head+'Esse foi o <b>segundo erro da fase final</b> — aqui só pode errar <b>2 vezes no total</b>, contando todos os chefões. Você <b>volta para a fase anterior</b> e o código salva lá. Respira, treina e enfrenta de novo!';
         fb.className='feedback try show';
         announce('Segundo erro da fase final. Você volta para a fase anterior.');
-        setTimeout(function(){if(fb.isConnected)showFinalRetry()},1900);
+        fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi →</button>';
+        speak(plainText(fb.innerHTML));
+        var goF=function(){if(fb.isConnected)showFinalRetry()};
+        document.getElementById('fbNext').onclick=goF;setTimeout(goF,6000);
         return;
       }
       say('Foi meu primeiro erro na final! Agora vai! 💪');
@@ -2134,7 +2169,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         fb.innerHTML=head+'Esse foi o <b>segundo erro no chefão</b> — aqui só pode errar <b>1 vez</b>. '+boss.boss+' te empurrou para fora da arena… respira, que você enfrenta de novo, do começo da batalha!';
         fb.className='feedback try show';
         announce('Segundo erro no chefão. Você vai enfrentar '+boss.boss+' de novo, do começo da batalha.');
-        setTimeout(function(){if(fb.isConnected)showBossRetry()},1700);
+        fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi →</button>';
+        speak(plainText(fb.innerHTML));
+        var goB=function(){if(fb.isConnected)showBossRetry()};
+        document.getElementById('fbNext').onclick=goB;setTimeout(goB,6000);
         return;
       }
       say('Foi meu único erro aqui — agora vai! 💪');
@@ -2147,22 +2185,30 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         fb.innerHTML=head+'Seus <b>corações acabaram</b> nesta fase. Sem vergonha: você <b>recomeça esta mesma fase</b>, com os corações cheios, suas moedas e seu companheiro. O chefão continua sem saída!';
         fb.className='feedback try show';
         announce('Seus corações acabaram. Você recomeça esta fase com os corações cheios.');
-        setTimeout(function(){if(fb.isConnected)showPhaseRetry()},1700);
+        fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi →</button>';
+        speak(plainText(fb.innerHTML));
+        var goP=function(){if(fb.isConnected)showPhaseRetry()};
+        document.getElementById('fbNext').onclick=goP;setTimeout(goP,6000);
         return;
       }
-      say('Quase! Respira e tenta outra vez! 💛');
+      say(['Quase! Respira e tenta outra! 💛','Boa tentativa! Outra vem aí! 💪','Sem vergonha: errar é treinar! 💛','Respira… a próxima é sua! ⭐'][Math.floor(Math.random()*4)]);
       fb.innerHTML=head+'Você perdeu <b>1 coração</b> — restam <b>'+state.hearts+'</b> nesta fase. O portal vai trocar por <b>'+(isProblem?'um probleminha equivalente':'uma pergunta equivalente')+'</b>, mesma dificuldade, com <b>outros números</b>. Respira…'+
         (state.hintUsedInPhase?'':' Se travar, você ainda tem a dica única desta fase.');
     }
     fb.className='feedback try show';
     announce((timedOut?'O tempo acabou. ':'Ainda não. ')+'A pergunta vai trocar por outra equivalente, com outros números.');
     state.pendingN=neighborN(q.other);saveGame();
-    setTimeout(function(){
-      if(state.answered||!fb.isConnected)return;
+    fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi, próxima pergunta →</button>';
+    speak(plainText(fb.innerHTML));
+    var swapped=false;
+    var goNext=function(){
+      if(swapped||state.answered||!fb.isConnected)return;swapped=true;
       sndPortal();
       showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);
       say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪');
-    },1350);
+    };
+    document.getElementById('fbNext').onclick=goNext;
+    setTimeout(goNext,7000);
   }
   if(timerSecs&&!restoreOpts.answered){
     var remaining=startRemaining,timerText=document.getElementById('timerText'),
@@ -2173,7 +2219,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
        esticam o prazo. Ele só para na dica, ao ouvir a pergunta e com a
        página escondida — pensar com calma nunca é punido por troca de app. */
     state.timerId=setInterval(function(){
-      var now=Date.now(),elapsed=(now-lastTick)/1000;lastTick=now;
+      var now=Date.now(),elapsed=Math.min(1.5,(now-lastTick)/1000);lastTick=now;
       if(document.hidden||state.answered||state.swapping||state.timerPaused)return;
       remaining-=elapsed;state.timerRemaining=Math.max(0,remaining);
       var shown=Math.max(0,Math.ceil(remaining));
@@ -2219,6 +2265,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
           }else say('Aaaai! Minha energia está enfraquecendo!',boss.boss,true);
         }else say(praise+' +'+earned+' moedas! 🪙');
         saveGame();
+        speak(plainText(fb.innerHTML));
         announce('Resposta certa! Mais '+earned+' moedas.');
         cont.style.display='';cont.focus();
       }else{
@@ -2369,14 +2416,14 @@ function showIntro(){
     bubbleLine=w.boss+' dominou '+w.place+'! Lá vou eu! 🏃';
     kicker='Fase '+ph+' de 50 · '+w.world+' · Tabuada do '+w.base+' · ⏱ '+secs+'s por pergunta';
     lead='<p class="lead">'+w.bossIcon+' <b>'+w.boss+'</b> dominou a <b>'+w.region+'</b>: <b>'+w.boss+' '+w.trait+'</b>. A matemática está sumindo da vida por aqui — páginas sem numeração, receitas sem quantidades, remédios sem o número certo da medida.</p>'+
-      '<p class="lead">Aprenda a <b>tabuada do '+w.base+'</b> com a carta do truque, <b>resgate um companheiro</b> e encurrale '+w.boss+' em <b>6 fases</b>, libertando a região parte por parte. Na sexta fase, vai para a <b>gaiola, com a captura feita</b>, e você ganha <b>💎 1 diamante</b>.</p>'+
+      '<p class="lead">Aprenda a <b>tabuada do '+w.base+'</b> com a carta do truque, <b>resgate um companheiro</b> e encurrale '+w.boss+' em <b>6 fases</b>, libertando a região parte por parte. Na sexta fase, vai para a <b>gaiola, com a captura feita</b>'+(state.maxPhase>ph+5?' (o 💎 diamante desta captura você já pegou)':' e você ganha <b>💎 1 diamante</b>')+'.</p>'+
       '<p class="lead">⚡ E lembre: <b>virar a conta não muda o resultado</b> — é a habilidade que você aprendeu enfrentando '+prevBossName()+'.</p>'+rules;
   }else{
     var iw=inWorldOf(ph);
     bubbleLine=w.boss+' sem saída! Fase '+ph+', lá vou eu! 🏃';
     kicker='Fase '+ph+' de 50 · '+w.world+' · Tabuada do '+w.base+' · ⏱ '+secs+'s por pergunta';
-    lead='<p class="lead">🗺 Você já libertou <b>'+(iw-1)+' de 6 partes</b> da '+w.region+'! <b>'+w.boss+'</b> recuou, sem saída, para <b>'+phaseName(ph)+'</b>. '+(iw===6?'Este é o <b>último refúgio</b>: vencendo aqui, vai para a <b>gaiola, com a captura feita</b>, e você ganha <b>💎 1 diamante</b>!':'Vença esta fase e ele perde mais um pedaço da região.')+'</p>'+
-      '<p class="lead">🪙 Suas <b>'+state.coins+' moedas</b>, <b>💎 '+state.diamonds+' diamantes</b> e <b>'+state.stars+' estrelas</b> vieram com você'+(compName?', e <b>'+compName+'</b> continua ao seu lado (na base você pode trocar de companheiro)':'')+'. A <b>dica única renovou</b>. ⏱ Relógio: <b>'+secs+' segundos por pergunta</b> (probleminha ganha tempo de leitura) — nas próximas fases, cada vez menos.</p>'+rules;
+    lead='<p class="lead">🗺 Você já libertou <b>'+(iw-1)+' de 6 partes</b> da '+w.region+'! <b>'+w.boss+'</b> recuou, sem saída, para <b>'+phaseName(ph)+'</b>. '+(iw===6?'Este é o <b>último refúgio</b>: vencendo aqui, vai para a <b>gaiola, com a captura feita</b>'+(state.maxPhase>ph?' (o 💎 diamante desta captura você já pegou)':' e você ganha <b>💎 1 diamante</b>')+'!':'Vença esta fase e ele perde mais um pedaço da região.')+'</p>'+
+      '<p class="lead">🪙 Suas <b>'+state.coins+' moedas</b>, <b>💎 '+state.diamonds+' diamantes</b> e <b>'+state.stars+' estrelas</b> vieram com você'+(compName?', e <b>'+compName+'</b> continua ao seu lado (na base você pode trocar de companheiro)':'')+'. A <b>dica única renovou</b>. ⏱ Relógio: <b>'+secs+' segundos por pergunta</b> (probleminha ganha tempo de leitura) — o tempo é pensado para a tabuada desta fase.</p>'+rules;
   }
   say(bubbleLine);
   showOverlay(
@@ -2385,7 +2432,7 @@ function showIntro(){
    (w?'<div class="kicker" style="color:var(--gold)">'+w.region+' — partes libertadas</div>'+regionHTML(ph):'')+
    '<div style="margin:0 0 12px">'+
      '<button class="btn btn-ghost" id="listenBtn">🔊 Ouvir a missão da Fase '+ph+'</button>'+
-   '</div>'+lead+
+   '</div><p class="lead" aria-label="Legenda completa da missão falada">📝 <b>Legenda da missão:</b> '+missionText(ph)+'</p>'+lead+
    ((state.restored||ph>1||state.coins>0||state.unlockedMask)
      ?'<p class="lead" style="text-align:center">💾 '+(state.restored?'Você voltou! Seu progresso estava guardado <b>neste aparelho</b>.':'Seu progresso fica guardado <b>neste aparelho</b> por 12 horas.')+' Vai jogar outra pessoa neste aparelho? Toque em <b>Começar do zero</b> ou digite o código dela.</p>'
      :'')+
@@ -2401,7 +2448,7 @@ function showIntro(){
     freshBtn.textContent='⚠ Tem certeza? Toque de novo para apagar e começar do zero';
     announce('Toque de novo no botão para confirmar: apagar o salvamento deste aparelho e começar do zero.');
   };
-  document.getElementById('listenBtn').onclick=function(){sndClick();speak(missionText(ph));say(bubbleLine)};
+  document.getElementById('listenBtn').onclick=function(){sndClick();speakOrWarn(missionText(ph));say(bubbleLine)};
   document.getElementById('introLoadBtn').onclick=function(){loadCodeFrom('introCodeInput','introCodeMsg')};
   document.getElementById('introCodeInput').addEventListener('keydown',function(e){if(e.key==='Enter')loadCodeFrom('introCodeInput','introCodeMsg')});
   document.getElementById('startBtn').onclick=function(){
@@ -2611,6 +2658,7 @@ function showBossIntro(step){
    '<h2>'+(finalForm?'O Senhor Apaga-Conta apareceu!':boss.boss+' apareceu!')+'</h2>'+
    (!isFinal?'<div class="kicker" style="color:var(--gold)">'+worldOf(ph).region+' — partes libertadas</div>'+regionHTML(ph):'')+
    '<p class="lead">'+boss.bossIcon+' <b>“'+(isFinal?'Escapei da gaiola e me uni aos outros chefões!':iw>=6?'Meu último refúgio! Ninguém me captura!':'Você me encurralou até aqui…')+'”</b></p>'+
+   '<p class="lead" aria-label="Legenda completa da fala do chefão">📝 <b>Legenda:</b> “'+speech+'”</p>'+
    '<p class="lead">Ataca só com <b>probleminhas curtos</b> da tabuada em contexto — nada de conta seca! Acerte <b>'+state.bossMax+' probleminhas</b> para '+
      (isFinal?'vencer este chefão e seguir na batalha final':iw>=6?'vencer e <b>capturar '+boss.boss+' na gaiola</b>'+(state.maxPhase<=ph?', ganhando <b>💎 1 diamante</b>':' (o 💎 diamante desta captura você já pegou)'):'encurralar '+boss.boss+' e libertar mais um pedaço da região')+'. '+
      (isFinal?'<b>Só pode errar 2 vezes na fase final inteira</b> — já foram '+state.finalErrors+'. No segundo erro, volta para a fase anterior.':'<b>Só pode errar 1 vez</b> nesta batalha: errou a segunda, volta a enfrentar o chefão do começo.')+
@@ -2621,7 +2669,7 @@ function showBossIntro(step){
      '<button class="btn btn-ghost" id="bossTeam">🐾 Trocar companheiro</button>'+
      '<button class="btn btn-primary" id="bossGo">⚔ Batalhar!</button>'+
    '</div>');
-  document.getElementById('bossListen').onclick=function(){sndClick();speak(speech,true)};
+  document.getElementById('bossListen').onclick=function(){sndClick();speakOrWarn(speech,true)};
   document.getElementById('bossTeam').onclick=function(){openPanel(showTeam)};
   document.getElementById('bossGo').onclick=function(){sndVillain();completeStepAndAdvance()};
 }
@@ -2635,11 +2683,12 @@ function showEscape(){
    '<p class="lead">💥 <b>CRAC!</b> A gaiola se abriu! Os <b>8 chefões escaparam</b>, se libertaram e <b>se uniram</b> para <b>destruir o universo e acabar com o X da Questão</b>:</p>'+
    '<p class="lead" style="text-align:center"><b>👁 Eco Dobrado · 🌿 Dona Trinca · 🤖 Robô Quatro Olhos · 🏴‍☠️ Capitão Cinco Dedos<br>💎 Rainha Seis Lados · 🐉 Dragão Sete Chamas · 🦾 General Oito Braços · 🧽 Senhor Apaga-Conta</b></p>'+
    '<p class="lead">Na <b>fase final</b>, cada chefão ataca com <b>3 probleminhas</b> da sua tabuada, um pouco mais difíceis de entender, e o <b>chefão final com 10</b>. Na fase inteira, <b>só pode errar 2 vezes</b> — no segundo erro, volta para esta fase. O código salva aqui, nunca dentro da final.</p>'+
+   '<p class="lead" aria-label="Legenda completa do que aconteceu">📝 <b>Legenda:</b> '+speech+'</p>'+
    '<div class="btn-row sticky-row">'+
      '<button class="btn btn-ghost" id="escapeListen">🔊 Ouvir o que aconteceu</button>'+
      '<button class="btn btn-primary" id="escapeGo">🌌 Para a fase final!</button>'+
    '</div>');
-  document.getElementById('escapeListen').onclick=function(){sndClick();speak(speech)};
+  document.getElementById('escapeListen').onclick=function(){sndClick();speakOrWarn(speech)};
   document.getElementById('escapeGo').onclick=function(){sndFanfare();completeStepAndAdvance()};
   announce('A gaiola se abriu! Os oito chefões escaparam e se uniram. A próxima é a fase final.');
 }
@@ -2721,7 +2770,7 @@ function showVictory(){
     /* Diamante só na primeira captura: rejogar fase já vencida não rende outro
        (e o texto da vitória só promete diamante quando ele entra de verdade). */
     if(ph<49&&iw===6&&state.maxPhase<=ph)diamondGain=1;
-    if(ph===49&&state.maxPhase<=49)diamondGain=1; /* só na primeira vez, mesmo se gastar diamante na lojinha */
+    if(ph===49&&!state.diamond49Awarded){diamondGain=1;state.diamond49Awarded=true} /* só na primeira vez: perder a final e revencer a 49 não paga de novo */
     if(ph===50&&!state.completed)diamondGain=3;
     if(diamondGain){state.diamonds=Math.min(63,state.diamonds+diamondGain);setTimeout(sndDiamond,500)}
     if(ph===50)state.completed=true;
@@ -2752,7 +2801,7 @@ function showVictory(){
     for(var n=1;n<=10;n++)table+='<div>'+w.base+' × '+n+' = '+(w.base*n)+'</div>';
   }else{
     story='🗺 <b>'+w.boss+'</b> ficou <b>sem saída</b> e <b>perdeu mais um pedaço da região</b> — recuou para <b>'+phaseName(next)+'</b>'+(comp2?', e <b>'+comp2.name+'</b> continua livre ao seu lado':'')+'. Você já libertou <b>'+iw+' de 6 partes</b> da '+w.region+'. <b>Passou de fase: avança para a próxima, sem voltar!</b>';
-    journey='<p class="lead" style="margin:0">🗺 Na <b>Fase '+next+' ('+phaseName(next)+')</b> você terá <b>'+phaseTime(next,false,false)+' segundos por pergunta</b>, <b>'+phaseHearts(next)+' corações</b> e a <b>dica única renovada</b>. Moedas, diamantes, estrelas'+(comp2?' e '+comp2.name:'')+' vão com você. O tempo encurta um pouquinho a cada fase, conforme você pratica.</p>';
+    journey='<p class="lead" style="margin:0">🗺 Na <b>Fase '+next+' ('+phaseName(next)+')</b> você terá <b>'+phaseTime(next,false,false)+' segundos por pergunta</b>, <b>'+phaseHearts(next)+' corações</b> e a <b>dica única renovada</b>. Moedas, diamantes, estrelas'+(comp2?' e '+comp2.name:'')+' vão com você. O tempo de cada fase é pensado para a tabuada dela, conforme você pratica.</p>';
   }
   showOverlay(
    '<div class="trophy" aria-hidden="true">🏆</div>'+
@@ -2780,7 +2829,25 @@ function showVictory(){
      ?'<div class="btn-row"><button class="btn btn-ghost" id="victoryMap">🗺 Ver o mapa</button>'+
       '<button class="btn btn-primary sticky-cta" id="nextBtn">▶ Jogar de novo a Fase 1 →</button></div>'
      :'<button class="btn btn-primary sticky-cta" id="nextBtn">▶ Avançar para a Fase '+next+': '+phaseName(next)+' →</button>')+
+   '<div class="code-box" aria-label="Caixinha de avaliação da fase"><div class="kicker">⭐ Como foi esta fase para você?</div>'+
+   '<div class="btn-row3"><button class="btn btn-ghost aval-btn" data-aval="gostei" type="button">😍 Gostei</button>'+
+   '<button class="btn btn-ghost aval-btn" data-aval="mais-ou-menos" type="button">😐 Mais ou menos</button>'+
+   '<button class="btn btn-ghost aval-btn" data-aval="dificil" type="button">😖 Difícil</button></div>'+
+   '<p class="code-msg" id="avalMsg" aria-live="polite"></p></div>'+
    '<p class="lead" style="text-align:center;margin-top:10px">'+(ph===50?'Mostre para um adulto: <b>9 × 7 são 9 grupos de 7 — e 10 × 7 − 7 = 63</b>! 🎓':'Mostre para um adulto o truque desta tabuada! 🎓')+'</p>');
+  overlay.querySelectorAll('.aval-btn').forEach(function(b){
+    b.onclick=function(){
+      sndClick();
+      try{var hist=JSON.parse(localStorage.getItem('x-da-questao-historico')||'[]');
+        hist=hist.filter(function(h){return h.fase!==ph});
+        hist.push({fase:ph,avaliacao:b.getAttribute('data-aval'),moedas:state.coins,
+          diamantes:state.diamonds,estrelas:state.stars,quando:new Date().toISOString()});
+        localStorage.setItem('x-da-questao-historico',JSON.stringify(hist.slice(-50)));}catch(e){}
+      overlay.querySelectorAll('.aval-btn').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+      document.getElementById('avalMsg').textContent='Obrigado! Sua avaliação ficou guardada neste aparelho para o professor ver. 💛';
+      announce('Avaliação registrada. Obrigado!');
+    };
+  });
   document.getElementById('copyVictoryCode').onclick=function(){
     copyCodeText(code,document.getElementById('victoryCodeMsg'));
   };
@@ -2832,6 +2899,19 @@ document.getElementById('loadToggleBtn').onclick=function(){
 };
 document.getElementById('loadCodeBtn').onclick=function(){loadCodeFrom('codeInput','codeMsg')};
 document.getElementById('codeInput').addEventListener('keydown',function(e){if(e.key==='Enter')loadCodeFrom('codeInput','codeMsg')});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  var sobre=document.getElementById('sobre');
+  if(sobre&&!sobre.hidden){sobre.hidden=true;
+    document.getElementById('sobreToggleBtn').setAttribute('aria-expanded','false');return}
+  if(state&&state.panelReturn&&state.overlayOpen)closePanel();
+});
+try{history.pushState({xQuestao:1},'')}catch(e){}
+window.addEventListener('popstate',function(){
+  try{history.pushState({xQuestao:1},'')}catch(e){}
+  if(state&&state.panelReturn&&state.overlayOpen)closePanel();
+  else say('Você continua no jogo! Para sair, feche a aba. 💪');
+});
 var eraseSaveBtn=document.getElementById('eraseSaveBtn');
 if(eraseSaveBtn)eraseSaveBtn.onclick=function(){
   if(eraseSaveBtn.getAttribute('data-confirm')==='1'){sndClick();startFresh();window.scrollTo({top:0,behavior:'smooth'});return}
@@ -2844,12 +2924,21 @@ function restoreSavedGame(d){
   startPhase(d.phase,d,{seed:d.seed,skipIntro:true,restored:true});
   state.step=Math.min(Math.max(0,d.step|0),STEPS.length-1);
   state.started=!!d.started;state.finished=!!d.finished;
-  state.hearts=Math.max(0,Math.min(phaseHearts(d.phase),d.hearts));
-  state.bossHP=d.bossHP;state.bossMax=d.bossMax||3;
-  state.bossErrors=d.bossErrors||0;state.finalErrors=d.finalErrors||0;
+  function clampNum(v,lo,hi,def){if(v===null||v===undefined||v==='')return def;v=Number(v);return isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):def}
+  state.coins=clampNum(d.coins,0,2047,0);state.diamonds=clampNum(d.diamonds,0,63,0);
+  state.stars=clampNum(d.stars,0,255,0);
+  state.unlockedMask=clampNum(d.unlockedMask,0,255,0)&255;
+  state.shopMask=clampNum(d.shopMask,0,63,0)&63;
+  state.equippedMask=(clampNum(d.equippedMask,0,63,0)&63)&state.shopMask;
+  state.maxPhase=clampNum(d.maxPhase,d.phase,50,d.phase);
+  if(!d.completed&&d.phase<50)state.maxPhase=Math.min(state.maxPhase,49);
+  state.completed=!!d.completed;
+  state.hearts=clampNum(d.hearts,0,phaseHearts(d.phase),phaseHearts(d.phase));
+  state.bossMax=clampNum(d.bossMax,1,10,3);state.bossHP=clampNum(d.bossHP,0,state.bossMax,state.bossMax);
+  state.bossErrors=clampNum(d.bossErrors,0,1,0);state.finalErrors=clampNum(d.finalErrors,0,2,0);
   state.finalBossIdx=(d.finalBossIdx===undefined?-1:d.finalBossIdx);
-  state.hintUsedInPhase=!!d.hintUsedInPhase;state.attempts=d.attempts||0;
-  state.victoryAwarded=!!d.victoryAwarded;state.screen=d.screen;
+  state.hintUsedInPhase=!!d.hintUsedInPhase;state.attempts=clampNum(d.attempts,0,99,0);
+  state.victoryAwarded=!!d.victoryAwarded;state.diamond49Awarded=!!d.diamond49Awarded||(d.maxPhase>=50);state.screen=d.screen;
   if(d.big){document.body.classList.add('big');bigBtn.setAttribute('aria-pressed','true')}
   soundBtn.setAttribute('aria-pressed',state.sound?'true':'false');
   soundBtn.textContent=state.sound?'🔊 Som':'🔇 Som';
@@ -2872,8 +2961,9 @@ function restoreSavedGame(d){
       bossFill.style.width=(state.bossMax?state.bossHP/state.bossMax*100:0)+'%';
     }
     setObjective(objectiveForStep());
+    var safeN=clampNum(d.pendingN||d.currentN,1,10,0);
     showQuestion(step,step.type==='boss',step.type==='problem',
-      d.pendingN||d.currentN||undefined,true,!!d.hintShown,
+      safeN||undefined,true,!!d.hintShown,
       {remaining:d.timerRemaining,answered:d.screen==='answered',opts:d.currentOpts});
     if(d.screen!=='answered')
       say('Você voltou! Continue de onde parou — mesma pergunta! 💪');
@@ -2905,9 +2995,5 @@ function restoreSavedGame(d){
 })();
 })();
 </script>
-<!-- VLibras (gratuito, oficial) — avatar automático, não substitui intérprete humano -->
-<div vw class="enabled"><div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div></div>
-<script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
-<script>try{new window.VLibras.Widget('https://vlibras.gov.br/app');}catch(e){}</script>
 </body>
 </html>
