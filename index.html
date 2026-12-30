@@ -154,9 +154,11 @@ h1{font-size:2rem}h2{font-size:1.6rem}
 .hint-box.show{display:block}
 .problem-box{background:rgba(255,210,63,.13);border:2px solid rgba(255,210,63,.55);border-radius:18px;padding:15px;font-weight:800;line-height:1.5;font-size:1.05rem;margin-bottom:12px;color:#fff6d8}
 .trick-card{background:linear-gradient(160deg,rgba(255,210,63,.2),rgba(255,122,26,.14));border:3px solid var(--gold);border-radius:20px;padding:14px 16px;margin-bottom:12px}
-.trick-demo{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:6px 0 10px}
-.trick-group{display:flex;flex-wrap:wrap;gap:5px;background:rgba(47,212,255,.14);border:2px solid var(--cyan);border-radius:16px;padding:11px;max-width:170px;justify-content:center}
-.trick-group i{width:22px;height:22px;border-radius:6px;background:var(--cyan);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25);display:block}
+.trick-demo{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:6px 0 10px}
+.trick-group{display:flex;flex-wrap:wrap;gap:4px;background:rgba(47,212,255,.14);border:2px solid var(--cyan);border-radius:14px;padding:8px;max-width:132px;justify-content:center}
+.trick-group i{width:16px;height:16px;border-radius:5px;background:var(--cyan);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25);display:block}
+.trick-demo.many{gap:5px}.trick-demo.many .trick-group{max-width:96px;padding:5px;gap:3px;border-radius:10px}
+.trick-demo.many .trick-group i{width:11px;height:11px;border-radius:3px}
 .trick-group.orange{border-color:#ffb98a;background:rgba(255,122,26,.14)}.trick-group.orange i{background:var(--orange)}
 .trick-op{font-family:"Baloo 2";font-weight:800;font-size:1.9rem}
 .companions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:10px}
@@ -284,6 +286,9 @@ footer{margin-top:14px;text-align:center;color:#c9d4f5;font-weight:800;font-size
   .group i{width:11px;height:11px;border-radius:4px}
   .groups-label{font-size:.74rem;margin-bottom:5px}
   .groups.many{gap:4px}.groups.many .group{max-width:78px;padding:2px;gap:2px}.groups.many .group i{width:8px;height:8px;border-radius:3px}
+  .trick-demo{gap:5px;padding-bottom:6px}.trick-group{max-width:104px;padding:5px;gap:3px;border-radius:10px}
+  .trick-group i{width:12px;height:12px;border-radius:4px}
+  .trick-demo.many .trick-group{max-width:76px;padding:3px;gap:2px}.trick-demo.many .trick-group i{width:8px;height:8px;border-radius:3px}
   .options{gap:7px;margin-bottom:9px}
   .opt{min-height:56px;font-size:1.45rem;border-radius:15px;padding:6px 2px}
   .overlay.question-overlay{max-height:92%;padding:10px 12px 12px}
@@ -317,7 +322,8 @@ footer{margin-top:14px;text-align:center;color:#c9d4f5;font-weight:800;font-size
 .libras-avatar{position:absolute;right:10px;bottom:10px;z-index:12;width:56px;height:56px;border-radius:50%;background:var(--navy2);border:3px solid #fff;display:grid;place-items:center;font-size:1.45rem;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none}
 .libras-avatar small{font-size:.7rem;font-weight:900;letter-spacing:.08em;color:#fff;margin-top:-8px}
 .libras-note,.autoria{font-size:.82rem;color:#c9d4f5;text-align:center;margin:10px 4px 2px;line-height:1.45}
-body.big .lead,body.big .btn,body.big .bubble{font-size:1.18rem}
+body.big .lead,body.big .btn,body.big .bubble,body.big .problem-box,body.big .hint-box,body.big .feedback,body.big .objective{font-size:1.18rem}
+body.big .opt{font-size:2.1rem}body.big .q-big{font-size:3.6rem}body.big .comp-card .c-power,body.big .groups-label{font-size:1.02rem}
 button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
 </style>
 </head>
@@ -353,7 +359,7 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
     <button class="bubble" id="bubble" aria-label="Fala do X. Toque para ele falar e fazer um gesto">
       <span class="who" id="bubbleWho">X</span><span id="bubbleText">Os vilões querem apagar a matemática, mas eu não deixo!</span>
     </button>
-    <section class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Tela do jogo"></section>
+    <section class="overlay" id="overlay" role="dialog" aria-modal="false" aria-label="Tela do jogo"></section>
     <div class="libras-avatar" role="img" aria-label="Avatar de Libras parado. A janela de Libras só entra com intérprete humano, sem tradução automática."><span aria-hidden="true">🤟</span><small>Libras</small></div>
   </main>
 
@@ -440,7 +446,7 @@ var WORLDS=[
   phases:['Clareira dos Trios','Rio das Três Margens','Bosque da Trinca','Cipó dos Trios','Gruta das Raízes','Coração da Floresta'],
   sky:['#1f9e8f','#7fe8c9','#d8f7c9'],ground:'#2f9e57',groundDark:'#5d3820',accent:'#06d6a0',bossColor:'#1b7a4d',bossDark:'#0d3d27',deco:'tree',
   trickTitle:'3 × um número = o dobro + ele mesmo',
-  trick:function(n){return '3 × '+n+' são <b>3 grupos de '+n+'</b>. Atalho: o dobro mais ele mesmo — <b>'+n+' + '+n+' + '+n+' = '+(3*n)+'</b>. Conte de três em três!'}},
+  trick:function(n){return '3 × '+n+' são <b>3 grupos de '+n+'</b>. Atalho: o dobro mais ele mesmo — <b>'+n+' + '+n+' + '+n+' = '+(3*n)+'</b>. Conte de '+n+' em '+n+', três vezes — um pulo para cada grupo!'}},
  {base:4,world:'Mundo Quadrado',region:'região da Fábrica',place:'Fábrica Quadrada',boss:'Robô Quatro Olhos',bossIcon:'🤖',
   trait:'trava as máquinas e apaga os números dos painéis',traitEu:'travo as máquinas e apago os números dos painéis',
   phases:['Portão da Fábrica','Esteira Quadrada','Sala das Engrenagens','Torre dos Painéis','Linha de Montagem','Coração da Fábrica'],
@@ -451,8 +457,8 @@ var WORLDS=[
   trait:'rouba os números das placas do porto e das receitas dos pescadores',traitEu:'roubo os números das placas do porto e das receitas dos pescadores',
   phases:['Areia das Mãos','Porto dos Cinco Dedos','Farol da Praia','Ilha do Capitão','Cais das Conchas','Navio do Capitão'],
   sky:['#1fb6d9','#8fe8ff','#fff3c9'],ground:'#f2d492',groundDark:'#c98d5f',accent:'#ff7a1a',bossColor:'#0f6f8f',bossDark:'#083a4d',deco:'beach',
-  trickTitle:'5 × um número = contar de cinco em cinco',
-  trick:function(n){return '5 × '+n+' são <b>5 grupos de '+n+'</b>. Pense nas mãos: conte de cinco em cinco — 5, 10, 15, 20… até <b>'+(5*n)+'</b>. Todo resultado da tabuada do 5 termina em 0 ou 5!'}},
+  trickTitle:'5 × um número = 5 grupos iguais',
+  trick:function(n){return '5 × '+n+' são <b>5 grupos de '+n+'</b>. Conte de '+n+' em '+n+', cinco vezes — um pulo para cada grupo: '+n+', '+(2*n)+', '+(3*n)+', '+(4*n)+' e <b>'+(5*n)+'</b>. Todo resultado da tabuada do 5 termina em 0 ou 5!'}},
  {base:6,world:'Mundo dos Cristais',region:'região da Mina',place:'Mina dos Cristais',boss:'Rainha Seis Lados',bossIcon:'💎',
   trait:'tranca os cristais e apaga os números das etiquetas da mina',traitEu:'tranco os cristais e apago os números das etiquetas da mina',
   phases:['Entrada da Mina','Túnel dos Cristais','Salão Seis Lados','Lago Subterrâneo','Veio de Diamantes','Trono da Rainha'],
@@ -476,7 +482,7 @@ var WORLDS=[
   phases:['Portão do Castelo','Salão dos Nove','Escada Infinita','Biblioteca Apagada','Torre do Relógio','Trono do Apaga-Conta'],
   sky:['#2b1454','#6a35c9','#e9dcff'],ground:'#5b4396',groundDark:'#1d0b3d',accent:'#ffd23f',bossColor:'#1d0b3d',bossDark:'#0b0524',deco:'castle',
   trickTitle:'9 × um número = 10 grupos − 1 grupo',
-  trick:function(n){return '9 × '+n+' são <b>9 grupos de '+n+'</b>. Atalho: 10 × '+n+' = '+(10*n)+', tire um grupo de '+n+': <b>'+(10*n)+' − '+n+' = '+(9*n)+'</b>. Truque dos dedos: o resultado sempre soma 9 nos algarismos!'}},
+  trick:function(n){return '9 × '+n+' são <b>9 grupos de '+n+'</b>. Atalho: 10 × '+n+' = '+(10*n)+', tire um grupo de '+n+': <b>'+(10*n)+' − '+n+' = '+(9*n)+'</b>. '+(n<=10?' Truque dos dedos: o resultado soma 9 nos algarismos!':'')}},
 ];
 var TOTAL_PHASES=50;
 function worldOf(ph){return ph>=49?null:WORLDS[Math.floor((ph-1)/6)]}
@@ -508,8 +514,8 @@ function phaseHearts(ph){
   if(ph>36)h=Math.min(h,2);
   return h;
 }
-function regionHTML(ph){
-  var w=worldOf(ph),cur=ph>=49?7:inWorldOf(ph);
+function regionHTML(ph,curOverride){
+  var w=worldOf(ph),cur=curOverride||(ph>=49?7:inWorldOf(ph));
   var label=w?w.region:'gaiola dos chefões';
   var h='<div class="region-meter" role="img" aria-label="'+label+': '+Math.min(6,cur-1)+' de 6 partes libertadas">';
   for(var i=1;i<=6;i++){
@@ -674,7 +680,10 @@ function decodeCode(raw){
       paidPhase:frontierPaidPhase(maxPhase,!!completed,maxPhase>=50),
       paidCoins:0,paidStars:0};
   }
-  var mOld=/^XQ([0-9A-Z]{6})$/.exec(t);
+  /* código do piloto usa o alfabeto inteiro (com O, I e L): tenta o corpo
+     como foi digitado antes da troca de confusão O->0/I,L->1, senão código
+     antigo válido com essas letras era recusado */
+  var mOld=/^XQ([0-9A-Z]{6})$/.exec(t0)||/^XQ([0-9A-Z]{6})$/.exec(t);
   if(mOld){
     var b=mOld[1].slice(0,5),s2=0;
     for(var j=0;j<b.length;j++)s2+=b.charCodeAt(j)*(j+3);
@@ -729,6 +738,7 @@ function loadCodeFrom(inputId,msgId){
     announce('Código da Fase '+save.phase+'. Toque de novo para confirmar e trocar o progresso atual.');
     sndTry();return;
   }
+  if(inp)inp.removeAttribute('data-confirm-code'); /* próxima carga pede confirmação de novo */
   if(msg)msg.textContent='Código aceito! Voltando para a Fase '+save.phase+'… 🚀';
   sndFanfare();
   startPhase(save.phase,save);
@@ -982,7 +992,7 @@ function freshState(){
     villainHurt:0,villainDown:false,phraseIdx:0,currentQ:null,panelReturn:null,
     victoryAwarded:false,questionActive:false,finalBossIdx:-1,diamond49Awarded:false,
     paidByPhase:{},usedPairs:{},replayPhase:false,rewardCapCoins:0,rewardCapStars:0,
-    trickExampleN:null,trickPractice:null,
+    trickExampleN:null,trickPractice:null,retryBoss:null,
     seed:state&&state.seed?state.seed:1,screen:'intro',currentN:null,pendingN:null,
     hintShown:false,timerRemaining:0,listenActive:false,restored:false,currentOpts:null,
     optPos:state&&state.optPos?state.optPos.slice():[],
@@ -1026,7 +1036,7 @@ function saveGame(){
       currentOpts:state.currentOpts||null,
       victoryAwarded:!!state.victoryAwarded,diamond49Awarded:!!state.diamond49Awarded,
       paidByPhase:state.paidByPhase||{},usedPairs:state.usedPairs||{},
-      replayPhase:!!state.replayPhase,trickExampleN:state.trickExampleN,
+      replayPhase:!!state.replayPhase,trickExampleN:state.trickExampleN,retryBoss:state.retryBoss||null,
       trickPractice:state.trickPractice,
       optPos:state.optPos.slice(-24),optRank:state.optRank.slice(-24)};
     localStorage.setItem(SAVE_KEY,JSON.stringify(data));
@@ -1164,6 +1174,12 @@ function updateTimerPause(){
 /* ================= HUD / fala ================= */
 function updateHUD(){
   coinsEl.textContent=state.coins;diamondsEl.textContent=state.diamonds;starsEl.textContent=state.stars;
+  coinsEl.parentElement.setAttribute('aria-label','Moedas: '+state.coins);
+  diamondsEl.parentElement.setAttribute('aria-label','Diamantes: '+state.diamonds);
+  starsEl.parentElement.setAttribute('aria-label','Estrelas: '+state.stars);
+  heartsEl.setAttribute('aria-label',state.phase===50
+    ?'Erros na fase final: '+state.finalErrors+' de 2'
+    :'Corações: '+state.hearts+' erros que você ainda pode cometer nesta fase');
   if(state.phase===50){
     heartsEl.textContent='♥'.repeat(Math.max(0,2-state.finalErrors))+'♡'.repeat(Math.min(2,state.finalErrors));
     heartsEl.title='Erros na fase final: no segundo erro, volta para a fase anterior';
@@ -1636,7 +1652,7 @@ function drawVillain(x,groundY,s){
 /* ================= Loop / movimento ================= */
 function currentCheckpointX(){return checkpointX(portalIndexOf(Math.min(state.step,STEPS.length-1)))}
 function update(dt){
-  animT+=dt;
+  if(!reduced)animT+=dt; /* movimento reduzido: cenário e personagens param de balançar/pulsar */
   if(state.villainHurt>0)state.villainHurt-=dt;
   if(hero.gesture>0)hero.gesture-=dt;
   if(hero.celebrate>0)hero.celebrate-=dt;
@@ -1792,9 +1808,9 @@ function showOverlay(html){
   if(!state.overlayOpen&&document.activeElement&&document.activeElement!==document.body)
     lastFocusBeforeOverlay=document.activeElement;
   overlay.innerHTML=html;overlay.className='overlay show';state.overlayOpen=true;overlay.scrollTop=0;
-  var h=overlay.querySelector('h2');if(h){h.setAttribute('tabindex','-1')}
-  var firstBtn=overlay.querySelector('button:not([disabled])');
-  if(firstBtn)setTimeout(function(){try{firstBtn.focus({preventScroll:true})}catch(e){}},30);
+  var h=overlay.querySelector('h1,h2');if(h){h.setAttribute('tabindex','-1')}
+  var focusTarget=overlay.querySelector('#startBtn')||h||overlay.querySelector('button:not([disabled])');
+  if(focusTarget)setTimeout(function(){try{focusTarget.focus({preventScroll:true})}catch(e){}},30);
 }
 function hideOverlay(){cancelVoice();overlay.className='overlay';overlay.innerHTML='';state.overlayOpen=false;state.questionActive=false}
 function shuffle(arr){var a=arr.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
@@ -1885,7 +1901,7 @@ function groupsHTML(a,b,missing){
      O primeiro número é a quantidade de grupos; o segundo, quanto há em cada grupo. */
   var h='<div class="groups'+(a*b>36?' many':'')+'" role="img" aria-label="'+a+' grupos com '+(missing?'uma quantidade desconhecida':b)+' bloquinhos em cada grupo">';
   for(var g=0;g<a;g++){
-    h+='<span class="group">';
+    h+='<span class="group" aria-hidden="true">';
     if(missing)h+='<span class="qmark">?</span>';
     else for(var i=0;i<b;i++)h+='<i></i>';
     h+='</span>';
@@ -1991,9 +2007,11 @@ function showProfessor(){
     copyCodeText(encodeCode(saveSnapshot()),document.getElementById('teacherMsg'));
   };
   try{var hist2=JSON.parse(localStorage.getItem('x-da-questao-historico')||'[]');
-    if(hist2.length){var rows=hist2.slice().sort(function(a,b){return a.fase-b.fase}).map(function(h){
-      return '<tr><td>'+h.fase+'</td><td>'+(h.avaliacao==='gostei'?'😍 gostei':h.avaliacao==='dificil'?'😖 difícil':'😐 mais ou menos')+
-      '</td><td>'+h.moedas+'</td><td>💎 '+h.diamantes+'</td><td>'+h.estrelas+' ★</td></tr>'}).join('');
+    if(Array.isArray(hist2)&&hist2.length){var num=function(v){v=Math.round(Number(v));return isFinite(v)?v:0};
+      var rows=hist2.filter(function(h){return h&&typeof h==='object'})
+      .slice().sort(function(a,b){return num(a.fase)-num(b.fase)}).map(function(h){
+      return '<tr><td>'+num(h.fase)+'</td><td>'+(h.avaliacao==='gostei'?'😍 gostei':h.avaliacao==='dificil'?'😖 difícil':'😐 mais ou menos')+
+      '</td><td>'+num(h.moedas)+'</td><td>💎 '+num(h.diamantes)+'</td><td>'+num(h.estrelas)+' ★</td></tr>'}).join('');
       var box=document.createElement('div');box.className='teacher-note';
       box.innerHTML='<b>📋 Registro desta partida (neste aparelho):</b><table style="width:100%;border-collapse:collapse;margin-top:6px">'+
       '<tr><th>Fase</th><th>Avaliação da criança</th><th>Moedas até aqui</th><th>Diamantes até aqui</th><th>Estrelas até aqui</th></tr>'+rows+'</table>';
@@ -2179,7 +2197,7 @@ function abilityLine(){
 function trickHint(base,n){
   /* Dica sem entregar a resposta: mostra o caminho, quem calcula é a criança. */
   if(base===2)return 'São 2 grupos de '+n+': junte os dois grupos, '+n+' + '+n+'.';
-  if(base===3)return 'São 3 grupos de '+n+': o dobro mais ele mesmo — '+n+' + '+n+' + '+n+'. Conte de três em três.';
+  if(base===3)return 'São 3 grupos de '+n+': o dobro mais ele mesmo — '+n+' + '+n+' + '+n+'. Conte de '+n+' em '+n+', três vezes.';
   if(base===4)return 'Dobre e dobre de novo: 2 × '+n+' = '+(2*n)+'. Agora dobre '+(2*n)+'.';
   if(base===5)return 'São 5 grupos de '+n+': conte de '+n+' em '+n+', cinco vezes. E lembre: resultado da tabuada do 5 termina em 0 ou 5.';
   if(base===6)return 'Quebre em 5 + 1: 5 × '+n+' = '+(5*n)+', mais um grupo de '+n+'.';
@@ -2229,18 +2247,18 @@ function questionData(step,nOverride){
   var missing=!!step.missing;
   var answer=missing?other:a*b;
   var hint=missing
-    ?'Conte de '+base+' em '+base+' até '+(base*other)+' e conte os pulos: esse é o número que falta.'
+    ?'São '+base+' grupos iguais somando '+(base*other)+'. Reparta o total igualmente entre os '+base+' grupos — ou teste um número em cada grupo e some esse número '+base+' vezes, até fechar o total.'
     :flipped
       ?abilityLine()+'! '+a+' × '+base+' = '+base+' × '+a+'. Mas olha o desenho: '+a+' × '+base+' são '+a+' grupos de '+base+'. '+trickHint(a,base)
       :'São '+base+' grupos com '+other+' em cada um. '+trickHint(base,other);
   return {n:other,other:other,answer:answer,opts:optionsFor(answer,missing?1:base),
-    hintBase:missing?base:a,hintN:missing?other:b,hintMode:missing?'count':'product',
+    hintBase:missing?base:a,hintN:missing?other:b,hintMode:missing?'missing':'product',
     speakText:missing
       ?'Quanto falta? '+base+' vezes quanto é igual a '+(base*other)+'?'
       :'Quanto é '+a+' vezes '+b+'?'+(flipped?' '+abilityLine().replace('⚡ ','')+'.':''),
     hint:hint,
     tapText:missing
-      ?base+' × ? = '+(base*other)+' — conta de '+base+' em '+base+' e conta os pulos!'
+      ?base+' × ? = '+(base*other)+' — são '+base+' grupos iguais: reparte o total igualmente entre eles!'
       :flipped
         ?abilityLine()+': '+a+' × '+base+' são '+a+' grupos de '+base+' — e virando, '+base+' × '+a+', dá o mesmo!'
         :a+' × '+b+' = ? São '+a+' grupos de '+b+'!',
@@ -2261,6 +2279,18 @@ function companionHint(key,q){
     var out=[];
     for(var i=1;i<count;i++)out.push(step*i);
     return out.join(', ');
+  }
+  if(q.hintMode==='missing'){
+    /* fator que falta: são base grupos iguais, total conhecido, tamanho de
+       cada grupo desconhecido — nunca tratar como grupos de base */
+    if(key==='bolt')return 'Os '+base+' grupos piscam um por um: teste um número em cada grupo e some esse número '+base+' vezes. Quando a soma fechar em '+total+', esse número é o tamanho de cada grupo.';
+    if(key==='dino')return 'Pisa em cada um dos '+base+' grupos, repartindo '+total+' igualmente: cada pisada entrega a mesma quantidade para um grupo. Quanto cada grupo recebe?';
+    if(key==='luma')return 'Use o truque do '+base+' ao contrário: teste um candidato como tamanho de cada grupo e monte '+base+' × candidato com o truque, até chegar em '+total+'.';
+    if(key==='nina')return 'Olha os totais vizinhos: se cada grupo tivesse 1 a menos, o total seria '+(total-base)+'; com 1 a mais em cada grupo, seria '+(total+base)+'. Teste um candidato e confira em qual total você pousa: o seu é '+total+'.';
+    if(key==='teco')return 'Soma repetida devagar: são '+base+' parcelas iguais somando '+total+'. Teste uma parcela e some ela '+base+' vezes, marcando cada parcela com o dedo.';
+    if(key==='pingo')return 'Desliza repartindo '+total+' entre os '+base+' grupos, um pulo igual para cada grupo. Pulos do mesmo tamanho, '+base+' pulos: qual é o tamanho de cada pulo?';
+    if(key==='faisca')return 'Quebra os '+base+' grupos em dois montes: teste um candidato em cada grupo, calcule quanto vai para cada monte e some os dois montes até fechar '+total+'.';
+    return 'Acendo um grupo de cada vez: são '+base+' grupos iguais somando '+total+'. Reparta a luz igualmente entre os grupos acesos e conte quanto fica em cada um.';
   }
   if(q.hintMode==='count'){
     /* descobrir quantos grupos são: total e tamanho do grupo são dados */
@@ -2322,15 +2352,15 @@ function neighborN(step,n){
      par já respondido nesta fase, par que ainda vem, par da carta do truque
      nem a mesma conta. usedPairs nasce com todos os pares da fase e a carta
      marca os dela, então candidato bom é o que não está em usedPairs.
-     Prefere o fator mais perto do original; 11 a 20 só entram quando a
-     tabuada inteira (2 a 10) já está alocada na fase, como nas fases
-     iniciais do mundo — repetir conta decorada é pior que esticar um pouco. */
+     Equivalente de verdade: fator perto do original, sem cair para o 2/3
+     trivial nem esticar longe demais — 11/12 valem mais que o 2, e repetir
+     conta decorada é pior que esticar um pouco. */
   var base=step.tpl?step.base:(step.flipped?step.b:step.a);
   if(!state.usedPairs)state.usedPairs=usedPairsFromSteps(STEPS);
   var best=null,bestScore=1e9;
   for(var v=2;v<=20;v++){
     if(v===n||state.usedPairs[pairKey(base,v)])continue;
-    var score=(v>12?200:v>10?100:0)+Math.abs(v-n)*2;
+    var score=Math.abs(v-n)*3+(v<4&&n>=5?12:0)+(v>12?60+(v-12)*6:v>10?25:0);
     if(score<bestScore){bestScore=score;best=[v]}
     else if(score===bestScore)best.push(v);
   }
@@ -2449,7 +2479,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       listenBtn.textContent='🔊 Ouvir a pergunta';
       if(!state.hintShown)setOptsEnabled(true);
     }
-    var falaPergunta=q.speakText+(q.hintMode==='product'?' São '+q.hintBase+' grupos de '+q.hintN+'.':'')+' Alternativas: '+q.opts.map(function(o,i){return 'ABCD'.charAt(i)+', '+o}).join('. ')+'.';
+    var falaPergunta=q.speakText+(q.hintMode==='product'?' São '+q.hintBase+' grupos de '+q.hintN+'.':q.hintMode==='missing'?' São '+q.hintBase+' grupos iguais somando '+(q.hintBase*q.hintN)+'.':'')+' Alternativas: '+q.opts.map(function(o,i){return 'ABCD'.charAt(i)+', '+o}).join('. ')+'.';
     var cap=document.getElementById('qCaption');if(cap){cap.textContent='🗣 '+falaPergunta;cap.className='hint-box show'}
     speakOrWarn(falaPergunta,false,doneListen);
     /* se a voz do aparelho travar e nunca avisar que acabou, o relógio
@@ -2565,7 +2595,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       if(document.hidden||state.answered||state.swapping||state.timerPaused)return;
       remaining-=elapsed;state.timerRemaining=Math.max(0,remaining);
       var shown=Math.max(0,Math.ceil(remaining));
-      if(timerText&&shown!==lastShown){timerText.textContent='⏱ '+shown+'s';lastShown=shown}
+      if(timerText&&shown!==lastShown){timerText.textContent='⏱ '+shown+'s';lastShown=shown;
+        if(timerWrap)timerWrap.setAttribute('aria-label','Tempo para responder: '+shown+' segundos. O relógio para na dica, ao ouvir a pergunta e se trocar de aplicativo.')}
       if(timerFill){timerFill.style.width=Math.max(0,remaining/timerSecs*100)+'%';
         if(remaining<=10){timerFill.className='timer-fill low';if(timerWrap)timerWrap.className='timer-wrap low'}}
       if(remaining<=10&&!warned10){warned10=true;announce('Faltam 10 segundos. Respira: se o tempo acabar, a pergunta troca por outra equivalente, sem vergonha.')}
@@ -2699,7 +2730,7 @@ function startPhase(ph,save,opts){
   state.diamond49Awarded=keep.diamond49Awarded;state.paidByPhase=keep.paidByPhase;
   setupPhaseRewards(ph);
   state.optPos=keep.optPos.slice();state.optRank=keep.optRank.slice();
-  state.hearts=phaseHearts(ph);state.bossErrors=0;state.finalErrors=0;state.finalBossIdx=-1;
+  state.hearts=phaseHearts(ph);state.bossErrors=0;state.finalErrors=0;state.finalBossIdx=-1;state.retryBoss=null;
   state.screen='intro';state.currentN=null;state.pendingN=null;state.hintShown=false;
   state.listenActive=false;state.timerRemaining=0;state.restored=!!opts.restored;
   cameraX=0;if(state.companion){comp.x=hero.x-78;comp.y=0}
@@ -2883,14 +2914,14 @@ function showTrick(){
     var tp49=trickPairs(9);
     showOverlay(
      '<div class="kicker">💡 Revisão sem pressa</div><h2>Todos os truques juntos</h2>'+
-     '<div class="trick-card"><p class="lead" style="margin:0">🃏 <b>2</b> é o dobro · <b>3</b> é dobro + ele mesmo · <b>4</b> é o dobro do dobro · <b>5</b> conta de cinco em cinco · <b>6</b> é 5 grupos + 1 · <b>7</b> é 5 grupos + 2 · <b>8</b> dobra três vezes · <b>9</b> é 10 grupos − 1.</p>'+
+     '<div class="trick-card"><p class="lead" style="margin:0">🃏 <b>2</b> é o dobro · <b>3</b> é dobro + ele mesmo · <b>4</b> é o dobro do dobro · <b>5</b> são 5 grupos iguais (conte o tamanho do grupo, cinco vezes) · <b>6</b> é 5 grupos + 1 · <b>7</b> é 5 grupos + 2 · <b>8</b> dobra três vezes · <b>9</b> é 10 grupos − 1.</p>'+
      '<p class="lead" style="margin:8px 0 0">⚡ E sempre: <b>virar a conta não muda o resultado</b>. O primeiro número é a quantidade de <b>grupos</b>; o segundo, quanto há <b>em cada grupo</b>. Nenhuma conta desta revisão cai pronta aqui: quem monta é você, com o truque.</p></div>'+
      practiceHTML(tp49.practice[0],tp49.practice[1])+
      '<button class="btn btn-ghost" id="trickListen" type="button" style="margin-bottom:10px">🔊 Ouvir a carta do truque</button>'+
    '<button class="btn btn-primary sticky-cta" id="trickGo">Entendi! Correr →</button>');
     wirePractice(tp49.practice[0],tp49.practice[1]);
     wireListenToggle(document.getElementById('trickListen'),function(){
-      return 'Revisão sem pressa. Dois é o dobro. Três é dobro mais ele mesmo. Quatro é o dobro do dobro. Cinco conta de cinco em cinco. Seis é cinco grupos mais um. Sete é cinco grupos mais dois. Oito dobra três vezes. Nove é dez grupos menos um. Virar a conta não muda o resultado.';
+      return 'Revisão sem pressa. Prática: '+tp49.practice[0]+' vezes '+tp49.practice[1]+' são '+tp49.practice[0]+' grupos de '+tp49.practice[1]+' bloquinhos, como no desenho. Dois é o dobro. Três é dobro mais ele mesmo. Quatro é o dobro do dobro. Cinco são cinco grupos iguais: conte o tamanho do grupo, cinco vezes. Seis é cinco grupos mais um. Sete é cinco grupos mais dois. Oito dobra três vezes. Nove é dez grupos menos um. Virar a conta não muda o resultado.';
     },'🔊 Ouvir a carta do truque');
     document.getElementById('trickGo').onclick=function(){sndGood();hero.celebrate=0.8;completeStepAndAdvance()};
     saveGame();
@@ -2906,7 +2937,7 @@ function showTrick(){
   showOverlay(
    '<div class="kicker">💡 '+(iw===1?'Carta do truque':'Treino sem pressa')+' · Tabuada do '+base+'</div><h2>'+w.trickTitle+'</h2>'+
    '<div class="trick-card"><p class="lead">Exemplo do truque (esta conta não cai nesta fase): '+w.trick(exN)+'</p>'+
-   '<div class="trick-demo">'+demoGroups+'</div>'+
+   '<div class="trick-demo'+(base*exN>36?' many':'')+'" role="img" aria-label="Desenho do exemplo: '+base+' grupos com '+exN+' bloquinhos em cada grupo">'+demoGroups+'</div>'+
    '<p class="lead" style="text-align:center;margin:0"><b>'+base+' × '+exN+' = '+base+' grupos de '+exN+' bloquinhos.</b> O primeiro número é a quantidade de grupos; o segundo, quanto há em cada grupo.</p></div>'+
    '<p class="lead">📜 <b>Carta da tabuada do '+base+'</b> — complete de cabeça, sem respostas prontas: o truque monta cada uma.</p>'+
    '<div class="table-grid">'+table+'</div>'+
@@ -2917,7 +2948,8 @@ function showTrick(){
   wirePractice(tp.practice[0],tp.practice[1]);
   wireListenToggle(document.getElementById('trickListen'),function(){
     return 'Carta do truque da tabuada do '+base+'. Exemplo: '+plainText(w.trick(exN))+
-      ' '+base+' vezes '+exN+' são '+base+' grupos de '+exN+' bloquinhos. '+
+      ' '+base+' vezes '+exN+' são '+base+' grupos de '+exN+' bloquinhos, como no desenho. '+
+      'Prática sem pressa: '+tp.practice[0]+' vezes '+tp.practice[1]+' são '+tp.practice[0]+' grupos de '+tp.practice[1]+' bloquinhos. '+
       'Você tem uma dica só nesta fase e '+heartsText(ph)+'. No chefão: três probleminhas, só um erro permitido.';
   },'🔊 Ouvir a carta do truque');
   document.getElementById('trickGo').onclick=function(){sndGood();hero.celebrate=0.8;completeStepAndAdvance()};
@@ -2925,7 +2957,8 @@ function showTrick(){
 }
 function practiceHTML(a,b){
   var opts=optionsFor(a*b,a);
-  return '<div class="ability-box">🐢 <b>Prática sem pressa</b> (sem relógio, sem perder coração): quanto é <b>'+a+' × '+b+'</b>? São '+a+' grupos de '+b+'.</div>'+
+  return '<div class="ability-box">🐢 <b>Prática sem pressa</b> (sem relógio, sem perder coração): quanto é <b>'+a+' × '+b+'</b>? São '+a+' grupos de '+b+' bloquinhos — olha o desenho e conte grupo por grupo.</div>'+
+    groupsHTML(a,b)+
     '<div class="options" role="group" aria-label="Prática: escolha a resposta">'+
     optionsHTML(opts,'practice-opt')+'</div>'+
     '<div class="feedback" id="practiceFb"></div>';
@@ -3121,25 +3154,44 @@ function showPhaseRetry(){
   announce('Recomece a Fase '+state.phase+' com os corações cheios.');
   speak('Recomeçar a Fase '+state.phase+' com os corações cheios. Suas '+state.coins+' moedas continuam com você, a dica única renova e os '+heartsText(state.phase)+' voltam cheios. Toque em Jogar de novo.');
 }
-function showBossRetry(){
+function showBossRetry(fromRestore){
   if(state.timerId){clearInterval(state.timerId);state.timerId=null}
   state.questionActive=false;state.panelReturn=null;state.screen='bossRetry';
   var boss=currentBoss();
   for(var i=0;i<STEPS.length;i++){if(STEPS[i].type==='bossIntro'){state.step=i;break}}
-  /* nova tentativa, probleminhas novos: nada de decorar as três respostas */
-  if(state.screen!=='bossRetry')state.seed=Math.floor(Math.random()*2147483647)+1;
-  var fresh=buildSteps(state.phase,state.seed);
-  for(var j=state.step;j<STEPS.length&&j<fresh.length;j++)STEPS[j]=fresh[j];
-  if(!state.usedPairs)state.usedPairs={};
-  for(var bj=state.step;bj<STEPS.length;bj++){
-    var bst=STEPS[bj];
-    if(bst.type!=='boss')continue;
-    if(state.usedPairs[pairKey(bst.base,bst.n)]){
-      var bcands=[8,9,10,7,6,5,11,12,4,3,2,13,14,15,16,17,18,19,20];
-      for(var bc=0;bc<bcands.length;bc++)
-        if(!state.usedPairs[pairKey(bst.base,bcands[bc])]){bst.n=bcands[bc];break}
+  if(fromRestore&&Array.isArray(state.retryBoss)&&state.retryBoss.length){
+    /* fechar e reabrir na tela de nova tentativa mantém os mesmos
+       probleminhas já sorteados para esta tentativa */
+    var ri=0;
+    for(var rj=state.step;rj<STEPS.length&&ri<state.retryBoss.length;rj++){
+      if(STEPS[rj].type!=='boss')continue;
+      var rb=state.retryBoss[ri++];
+      STEPS[rj].n=rb.n;STEPS[rj].tpl=rb.tpl;STEPS[rj].title=rb.title;STEPS[rj].inverse=!!rb.inverse;
+      if(!state.usedPairs)state.usedPairs={};
+      state.usedPairs[pairKey(STEPS[rj].base,STEPS[rj].n)]=1;
     }
-    state.usedPairs[pairKey(bst.base,bst.n)]=1;
+  }else{
+    /* nova tentativa, probleminhas novos: nada de decorar as três respostas */
+    state.seed=Math.floor(Math.random()*2147483647)+1;
+    var fresh=buildSteps(state.phase,state.seed);
+    for(var j=state.step;j<STEPS.length&&j<fresh.length;j++)STEPS[j]=fresh[j];
+    if(!state.usedPairs)state.usedPairs={};
+    for(var bj=state.step;bj<STEPS.length;bj++){
+      var bst=STEPS[bj];
+      if(bst.type!=='boss')continue;
+      if(state.usedPairs[pairKey(bst.base,bst.n)]){
+        var bestN=null,bestScore=1e9;
+        for(var bc=2;bc<=20;bc++){
+          if(state.usedPairs[pairKey(bst.base,bc)])continue;
+          var bScore=Math.abs(bc-bst.n)*3+(bc<4&&bst.n>=5?12:0)+(bc>12?60+(bc-12)*6:bc>10?25:0);
+          if(bScore<bestScore){bestScore=bScore;bestN=bc}
+        }
+        if(bestN!==null)bst.n=bestN;
+      }
+      state.usedPairs[pairKey(bst.base,bst.n)]=1;
+    }
+    state.retryBoss=STEPS.filter(function(st){return st.type==='boss'})
+      .map(function(st){return {n:st.n,tpl:st.tpl,title:st.title,inverse:!!st.inverse}});
   }
   state.bossHP=3;state.bossMax=3;state.bossErrors=0;state.villainDown=false;updateHUD();saveGame();
   say('De volta à arena! Desta vez, só um erro — e eu não erro! ⚔');
@@ -3218,7 +3270,7 @@ function showVictory(){
   showOverlay(
    '<div class="trophy" aria-hidden="true">🏆</div>'+
    '<div style="text-align:center"><div class="kicker">Fase '+ph+' de 50 completa</div><h2>'+(ph===50?'O X voltou para a Matemática!':'Você venceu: '+phaseName(ph)+'!')+'</h2></div>'+
-   (w?'<div class="kicker" style="color:var(--gold)">'+w.region+' — partes libertadas</div>'+regionHTML(iw===6?7:iw+1):'')+
+   (w?'<div class="kicker" style="color:var(--gold)">'+w.region+' — partes libertadas</div>'+regionHTML(ph,iw+1):'')+
    '<p class="lead" style="text-align:center">'+story+'</p>'+
    '<div class="score-row">'+
      '<div><b>'+state.coins+'</b><span>Moedas</span></div>'+
@@ -3353,7 +3405,9 @@ window.addEventListener('popstate',function(){
 });
 var eraseSaveBtn=document.getElementById('eraseSaveBtn');
 if(eraseSaveBtn)eraseSaveBtn.onclick=function(){
-  if(eraseSaveBtn.getAttribute('data-confirm')==='1'){sndClick();startFresh();window.scrollTo({top:0,behavior:'smooth'});return}
+  if(eraseSaveBtn.getAttribute('data-confirm')==='1'){eraseSaveBtn.removeAttribute('data-confirm');
+    eraseSaveBtn.textContent='🧹 Apagar o salvamento deste aparelho e começar do zero';
+    sndClick();startFresh();window.scrollTo({top:0,behavior:'smooth'});return}
   eraseSaveBtn.setAttribute('data-confirm','1');
   eraseSaveBtn.textContent='⚠ Tem certeza? Toque de novo para apagar e começar do zero';
 };
@@ -3375,7 +3429,7 @@ function restoreSavedGame(d){
   state.hearts=clampNum(d.hearts,0,phaseHearts(d.phase),phaseHearts(d.phase));
   state.bossMax=clampNum(d.bossMax,1,10,3);state.bossHP=clampNum(d.bossHP,0,state.bossMax,state.bossMax);
   state.bossErrors=clampNum(d.bossErrors,0,2,0);state.finalErrors=clampNum(d.finalErrors,0,2,0);
-  state.finalBossIdx=(d.finalBossIdx===undefined?-1:d.finalBossIdx);
+  state.finalBossIdx=clampNum(d.finalBossIdx,-1,8,-1);
   state.hintUsedInPhase=!!d.hintUsedInPhase;state.attempts=clampNum(d.attempts,0,99,0);
   state.combo=clampNum(d.combo,0,99,0);state.maxCombo=clampNum(d.maxCombo,0,999,0);
   state.victoryAwarded=!!d.victoryAwarded;state.diamond49Awarded=!!d.diamond49Awarded||(d.maxPhase>=50);state.screen=d.screen;
@@ -3393,6 +3447,11 @@ function restoreSavedGame(d){
   state.trickExampleN=clampNum(d.trickExampleN,2,16,0)||null;
   state.trickPractice=(Array.isArray(d.trickPractice)&&d.trickPractice.length===2)
     ?[clampNum(d.trickPractice[0],2,16,2),clampNum(d.trickPractice[1],2,16,6)]:null;
+  state.retryBoss=(Array.isArray(d.retryBoss)?d.retryBoss:[])
+    .filter(function(rb){return rb&&PROBLEM_DEFS[rb.tpl]})
+    .slice(0,3).map(function(rb){return {n:clampNum(rb.n,2,20,6),tpl:rb.tpl,
+      title:String(rb.title||PROBLEM_DEFS[rb.tpl].icon).slice(0,80),inverse:!!rb.inverse}});
+  if(!state.retryBoss.length)state.retryBoss=null;
   state.replayPhase=d.phase<state.maxPhase||(d.phase===50&&state.completed)||
     (d.phase===49&&state.diamond49Awarded);
   if(d.big){document.body.classList.add('big');bigBtn.setAttribute('aria-pressed','true')}
@@ -3409,7 +3468,7 @@ function restoreSavedGame(d){
   if(d.screen==='question'&&d.phase===50&&state.finalErrors>=2){showFinalRetry();return}
   if(d.screen==='phaseRetry'){showPhaseRetry();return}
   if(d.screen==='question'&&state.bossErrors>=2){showBossRetry();return}
-  if(d.screen==='bossRetry'){showBossRetry();return}
+  if(d.screen==='bossRetry'){showBossRetry(true);return}
   if(d.screen==='finalRetry'){showFinalRetry();return}
   if((d.screen==='question'||d.screen==='answered')&&step&&
      (step.type==='q'||step.type==='problem'||step.type==='boss')){
