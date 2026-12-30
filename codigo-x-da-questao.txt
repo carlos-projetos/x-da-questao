@@ -394,19 +394,19 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
         <span id="notebookDate">Data de hoje</span><br>
         Aula Sala de Tecnologia — Matemática<br>
         Jogo X da Questão<br>
-        Código: <b id="notebookCode">XQ-····-····-····-····</b><br>
+        Código: <b id="notebookCode">XQ-···-···-···-···-···-···</b><br>
         Aula 1 <span style="color:#c9d4f5">(na próxima aula, escreva Aula 2, Aula 3…)</span>
       </div>
       <div class="code-box">
         <div class="kicker">Seu código curto agora</div>
-        <div class="code-big" id="codeCurrent">XQ-····-····-····-····</div>
+        <div class="code-big" id="codeCurrent">XQ-···-···-···-···-···-···</div>
         <p style="margin:4px 0 0">Ele guarda a fase, o mapa destravado, moedas, diamantes, estrelas, companheiros e itens da lojinha.</p>
         <div class="btn-row">
           <button class="btn btn-ghost" id="copyCodeBtn" type="button">📋 Copiar código</button>
           <button class="btn btn-ghost" id="loadToggleBtn" type="button">⌨ Tenho um código</button>
         </div>
         <div class="code-row" id="loadRow" style="display:none">
-          <input id="codeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXXX-XXXX-XXXX-XXXX" aria-label="Digite seu código curto">
+          <input id="codeInput" maxlength="26" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXX-XXX-XXX-XXX-XXX-XXX" aria-label="Digite seu código curto">
           <button class="btn btn-green" id="loadCodeBtn" type="button">▶ Continuar</button>
         </div>
         <p class="code-msg" id="codeMsg" aria-live="polite"></p>
@@ -571,9 +571,12 @@ function companionSVG(key){
     '</svg>';
 }
 
-/* ================= Lojinha visual ================= */
+/* ================= Lojinha visual =================
+   O primeiro item custa 30: quem vence a Fase 1 já consegue comprar algo
+   na primeira vitória (antes o mais barato era 80 e a Fase 1 rendia menos
+   que isso — a criança chegava na lojinha e não comprava nada). */
 var SHOP=[
- {key:'chapeu',icon:'🎩',name:'Chapéu de bloco',price:80,cur:'coins'},
+ {key:'chapeu',icon:'🎩',name:'Chapéu de bloco',price:30,cur:'coins'},
  {key:'oculos',icon:'🕶️',name:'Óculos de herói',price:120,cur:'coins'},
  {key:'tenis',icon:'👟',name:'Tênis veloz',price:150,cur:'coins'},
  {key:'mochila',icon:'🎒',name:'Mochila de números',price:220,cur:'coins'},
@@ -583,15 +586,41 @@ var SHOP=[
 function shopMaskHas(mask,i){return (mask>>i)&1}
 
 /* ================= Código curto de salvar =================
-   Atual: XQ-XXXX-XXXX-XXXX-XXXX (16 símbolos, 4 grupos de 4 para copiar no
-   caderno) guarda fase, mapa destravado, moedas, diamantes, estrelas,
+   Atual: XQ-XXX-XXX-XXX-XXX-XXX-XXX (18 símbolos, 6 grupos de 3 para copiar
+   no caderno) guarda fase, mapa destravado, moedas, diamantes, estrelas,
    companheiro ativo, coleção, lojinha, conquista final, diamante da Fase 49
-   já pego e quanto a fase da fronteira já pagou (anti-farm). A verificação
-   tem 8 bits com mistura de todos os campos: trocar 1 símbolo quase nunca
-   passa (antes eram 4 bits de soma simples). Códigos antigos de 12 símbolos
-   e do piloto (XQ-XXXXXX) continuam valendo para não perder progresso. */
+   já pego e quanto a fase da fronteira já pagou (anti-farm). São 15 símbolos
+   de dados + 3 de paridade Reed–Solomon em GF(32): trocar 1, 2 ou 3 símbolos
+   é SEMPRE detectado e recusado (o formato anterior, de 16 símbolos com
+   verificação de 8 bits, deixava passar ~1 em cada 256 trocas de 1 símbolo —
+   a criança copiava uma letra errada e caía em outro progresso sem aviso).
+   Códigos antigos de 16, de 12 símbolos e do piloto (XQ-XXXXXX) continuam
+   valendo para não perder progresso de quem já copiou no caderno. */
 var CODE_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+var GF_EXP=[],GF_LOG=[];
+(function(){
+  var x=1;
+  for(var i=0;i<31;i++){GF_EXP[i]=x;GF_LOG[x]=i;x<<=1;if(x&32)x^=37} /* polinômio x^5+x^2+1 */
+})();
+function gfMul(a,b){return a&&b?GF_EXP[(GF_LOG[a]+GF_LOG[b])%31]:0}
+function codeParity(data){
+  /* paridade Reed–Solomon: resto da divisão dos dados (com 3 zeros) pelo
+     gerador de raízes a, a², a³ — distância mínima 4, detecta até 3 trocas */
+  var gen=[1];
+  [GF_EXP[1],GF_EXP[2],GF_EXP[3]].forEach(function(r){
+    var next=[0,0,0,0].slice(0,gen.length+1);
+    for(var i=0;i<gen.length;i++){next[i]^=gen[i];next[i+1]^=gfMul(gen[i],r)}
+    gen=next;
+  });
+  var rem=data.concat([0,0,0]);
+  for(var i=0;i<data.length;i++){
+    var coef=rem[i];
+    if(coef)for(var j=0;j<gen.length;j++)rem[i+j]^=gfMul(gen[j],coef);
+  }
+  return rem.slice(data.length);
+}
 function codeCheck(v){
+  /* verificação do formato antigo de 16 símbolos (só para ler código velho) */
   /* mistura multiplicativa: qualquer símbolo trocado embaralha tudo */
   var h=(v^0x5A3C9E77n)*0x9E3779B97F4A7C15n;
   h^=h>>29n;h*=0xBF58476D1CE4E5B9n;h^=h>>32n;
@@ -622,14 +651,42 @@ function encodeCode(s){
   ];
   var v=0n;
   fields.forEach(function(f){v=(v<<BigInt(f[1]))|BigInt(f[0])});
-  v=(v<<8n)|BigInt(codeCheck(v));
-  var out='';
-  for(var i=0;i<16;i++){out=CODE_ALPHABET[Number(v&31n)]+out;v>>=5n}
-  return 'XQ-'+out.slice(0,4)+'-'+out.slice(4,8)+'-'+out.slice(8,12)+'-'+out.slice(12,16);
+  v<<=3n; /* 72 bits de campos + 3 de enchimento = 15 símbolos de dados */
+  var data=[];
+  for(var i=0;i<15;i++){data.unshift(Number(v&31n));v>>=5n}
+  var out=data.concat(codeParity(data)).map(function(d){return CODE_ALPHABET[d]}).join('');
+  return 'XQ-'+out.match(/.{3}/g).join('-');
 }
 function decodeCode(raw){
   var t0=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
   var t=t0.slice(0,2)+t0.slice(2).replace(/O/g,'0').replace(/[IL]/g,'1');
+  var mV3=/^XQ([0-9A-Z]{18})$/.exec(t);
+  if(mV3){
+    var syms=[];
+    for(var i3=0;i3<18;i3++){
+      var idx3=CODE_ALPHABET.indexOf(mV3[1].charAt(i3));
+      if(idx3<0)return null;
+      syms.push(idx3);
+    }
+    var parity=codeParity(syms.slice(0,15));
+    if(parity[0]!==syms[15]||parity[1]!==syms[16]||parity[2]!==syms[17])return null;
+    var v3=0n;
+    for(var j3=0;j3<15;j3++)v3=(v3<<5n)|BigInt(syms[j3]);
+    v3>>=3n; /* tira o enchimento */
+    function take3(bits){var val=Number(v3&((1n<<BigInt(bits))-1n));v3>>=BigInt(bits);return val}
+    var paidStars3=take3(6),paidCoins3=take3(9),diamond493=take3(1),completed3=take3(1),
+        shopMask3=take3(6),unlockedMask3=take3(8),compIdx3=take3(4),
+        stars3=take3(8),diamonds3=take3(6),coins3=take3(11),maxPhase3=take3(6),phase3=take3(6);
+    if(phase3<1||phase3>50||maxPhase3<phase3||maxPhase3>50||compIdx3>8)return null;
+    if(phase3===50&&!completed3)return null;
+    if(maxPhase3>49&&!completed3)return null;
+    if(compIdx3&&!((unlockedMask3>>(compIdx3-1))&1))return null;
+    return {phase:phase3,maxPhase:maxPhase3,coins:coins3,diamonds:diamonds3,stars:stars3,
+      companion:compIdx3?COMP_KEYS[compIdx3-1]:null,unlockedMask:unlockedMask3,shopMask:shopMask3,
+      completed:!!completed3,diamond49Awarded:!!diamond493,
+      paidPhase:frontierPaidPhase(maxPhase3,!!completed3,!!diamond493),
+      paidCoins:paidCoins3,paidStars:paidStars3};
+  }
   var mV2=/^XQ([0-9A-Z]{16})$/.exec(t);
   if(mV2){
     var body2=mV2[1],v2=0n;
@@ -783,11 +840,15 @@ function stepPair(s){
   if(!s)return null;
   if(s.tpl)return pairKey(s.base,s.n);
   if(s.type==='q')return pairKey(s.a,s.b);
+  if(s.type==='trick'&&s.exN)return pairKey(s.trickBase,s.exN);
   return null;
 }
 function usedPairsFromSteps(steps){
   var u={};
-  (steps||[]).forEach(function(st){var k=stepPair(st);if(k)u[k]=1});
+  (steps||[]).forEach(function(st){
+    var k=stepPair(st);if(k)u[k]=1;
+    if(st.type==='trick'&&st.practice)u[pairKey(st.practice[0],st.practice[1])]=1;
+  });
   return u;
 }
 function buildSteps(ph,seed){
@@ -803,13 +864,17 @@ function buildSteps(ph,seed){
       for(var i=0;i<cand.length;i++)
         if(!used[pairKey(base,cand[i])]){mark(base,cand[i]);return cand[i]}
     }
-    for(var n=2;n<=16;n++)if(!used[pairKey(base,n)]){mark(base,n);return n}
-    return 2;
+    for(var n=2;n<=12;n++)if(!used[pairKey(base,n)]){mark(base,n);return n}
+    return 7; /* tabuada lotada: revisa um fator do meio, nunca sai de 2–12 */
   }
   if(ph===50){
     /* Final: cada chefão ataca com 3 probleminhas da sua tabuada e o
        Senhor Apaga-Conta com 10 mistos; cenários e pares de fatores sem
-       repetir na fase inteira, misturando direto e inverso. */
+       repetir na fase inteira, misturando direto e inverso. São 34 contas
+       disputando os mesmos pares: se o sorteio lotar uma tabuada e repetir
+       par, sorteia de novo (nunca resolve repetindo nem saindo de 2–12). */
+    for(var attempt50=0;attempt50<80;attempt50++){
+    used={};
     var tpls=shuffleWith(PROBLEM_POOL,rng),ti=0;
     function nextTpl(){var t=tpls[ti%tpls.length];ti++;return t}
     function invPattern(count){
@@ -838,7 +903,13 @@ function buildSteps(ph,seed){
         inverse:finv[f],hard:true,coins:8,icon:'⚔',finalBoss:8});
     }
     steps.push({type:'victory',icon:'🏆'});
-    return steps;
+    var seen50={},dup50=false;
+    steps.forEach(function(st){
+      var k=stepPair(st);
+      if(k){if(seen50[k])dup50=true;seen50[k]=1}
+    });
+    if(!dup50||attempt50===79)return steps;
+    }
   }
   if(ph===49){
     /* Penúltima: revisão mista; os probleminhas fogem dos pares já usados
@@ -872,22 +943,32 @@ function buildSteps(ph,seed){
     ];
   }
   var w2=worldOf(ph),base=w2.base,iw=inWorldOf(ph);
-  /* Desenho da fase (11 perguntas, nenhum par repetido):
-     chefão fica com 3 fatores altos da tabuada do mundo; as contas diretas
-     da tabuada do mundo são 4 (uma é o fator que falta nas fases 4–6);
-     2 contas viradas e os 2 probleminhas são de revisão das tabuadas já
-     aprendidas (misturar revisão mantém as anteriores vivas e libera
-     fatores para o chefão sem repetir conta). No mundo do 2 não há
-     tabuada anterior: as 6 diretas usam os fatores que sobram e os
-     probleminhas usam 11 e 12 grupos (dobrar continua fácil). */
-  var pools={1:[3,4,5,6,7,8],2:[4,5,6,7,8,9],3:[5,6,7,8,9,10],
-             4:[5,6,7,8,9,10],5:[5,6,7,8,9,10],6:[6,7,8,9,10,5]};
+  /* Desenho da fase — nenhum par repetido e NADA fora da tabuada:
+     os fatores da tabuada do mundo são repartidos ANTES entre chefão (3),
+     contas diretas (3), exemplo da carta (1) e uma RESERVA de 2 fatores
+     para a troca após erro. É essa reserva que garante troca equivalente,
+     dentro da tabuada e sem repetir: antes a fase consumia todos os
+     fatores e sobravam só os de fora (no Mundo do Dobro, carta 2×13,
+     prática 2×14 e troca 2×15→19; nas outras tabuadas a troca caía no
+     ×11 ou no fator 2, bem mais fácil). A repartição é escolhida por
+     pontuação: reserva espalhada cobrindo os fatores que podem ser
+     errados, carta com exemplo claro no meio da tabuada e diretas na
+     dificuldade da fase dentro do mundo.
+     Bases 3–9: 11 perguntas (3 diretas do mundo + 3 viradas de revisão +
+     2 probleminhas de revisão + 3 do chefão), fatores do mundo em 2–10.
+     Mundo do Dobro: não há tabuada anterior para revisar, então a fase é
+     mais curta (3 diretas + 1 probleminha + 3 do chefão = 7 perguntas) e
+     a prática da carta também é do dobro; fatores em 2–12. Fase curta no
+     primeiro mundo é de propósito: quem está começando chega logo ao
+     resgate, ao chefão e à primeira compra da lojinha. */
   var bossPools={1:[5,6,7,8,9],2:[6,7,8,9,10],3:[6,7,8,9,10],
                  4:[7,8,9,10],5:[7,8,9,10],6:[8,9,10]};
   var bossNs=shuffleWith(bossPools[iw],rng).slice(0,3);
   bossNs.forEach(function(n){mark(base,n)});
   function pickReview(){
-    /* par de revisão: tabuada já aprendida, fator nem tão pequeno */
+    /* par de revisão: tabuada já aprendida, fator nem tão pequeno; nunca
+       rouba par da carta, da reserva, das diretas ou do chefão (todos já
+       marcados em used) */
     var tiers=[[],[]];
     for(var rb=2;rb<base;rb++)for(var n=4;n<=10;n++){
       if(rb>=base-2&&n>=6)tiers[0].push([rb,n]);else tiers[1].push([rb,n]);
@@ -900,53 +981,142 @@ function buildSteps(ph,seed){
           return {base:cand[i][0],n:cand[i][1]};
         }
     }
-    return {base:2,n:pickN(2,[[11,12,13,14]])};
+    return {base:2,n:pickN(2,[[6,7,8,9,10],[5,4,3,11,12,2]])};
+  }
+  function reserveScore(reserve,erred){
+    var score=0,maxDist=0;
+    erred.forEach(function(n){
+      var d=Math.min(Math.abs(n-reserve[0]),Math.abs(n-reserve[1]));
+      score+=d*4;if(d>maxDist)maxDist=d;
+    });
+    score+=maxDist*6;
+    reserve.forEach(function(r){
+      score+=r===2?26:r>=11?42:r===3?7:r===10?4:0;
+    });
+    var spread=Math.abs(reserve[0]-reserve[1]);
+    if(spread<3)score+=(3-spread)*9;
+    /* reserva precisa alcançar as pontas que a fase pergunta: sem reserva
+       alta, errar o ×10 empurra a troca para o ×11; sem reserva baixa,
+       errar conta pequena empurra para longe ou para o fator 2 */
+    if(Math.max.apply(null,erred)>=10&&Math.max.apply(null,reserve)<=7)score+=24;
+    if(Math.min.apply(null,erred)<=4&&Math.min.apply(null,reserve)>=6)score+=24;
+    return score;
   }
   var tpls2=shuffleWith(PROBLEM_POOL,rng);
-  var qSteps,probPairs;
-  if(base===2){
-    var qNs=shuffleWith([2,3,4,5,6,7,8,9,10].filter(function(n){
-      return bossNs.indexOf(n)<0}),rng);
-    qNs.forEach(function(n){mark(base,n)});
-    qSteps=qNs.map(function(n,i){
-      if(iw>=4&&i===4)return {type:'q',a:base,b:n,missing:true,coins:3,icon:'?'};
-      if(i%3===2||(iw>=5&&i===5))return {type:'q',a:n,b:base,flipped:true,coins:2,icon:'?'};
-      return {type:'q',a:base,b:n,coins:2,icon:'?'};
+  var directTarget=[0,4.5,5,5.5,6,6.5,7][iw];
+  function directScore(direct){
+    var mean=(direct[0]+direct[1]+direct[2])/3,score=Math.abs(mean-directTarget)*6;
+    direct.forEach(function(n){
+      if(n>=11)score+=60;
+      /* direta fácil demais em fase avançada vira pergunta decorada
+         (sempre ×2/×3); direta alta demais na entrada do mundo pula o
+         aquecimento — os fatores das pontas vão para carta/reserva */
+      if(n===2)score+=iw>=4?20:iw>=2?10:0;
+      if(n===3)score+=iw>=6?18:iw>=4?10:0;
+      if(n>=10&&iw<=2)score+=18;
+      if(n===9&&iw===1)score+=8;
     });
-    var probNs=shuffleWith([11,12],rng);
-    probNs.forEach(function(n){mark(base,n)});
-    probPairs=probNs.map(function(n){return {base:base,n:n}});
-  }else{
-    var qBase=shuffleWith(pools[iw].filter(function(n){
-      return bossNs.indexOf(n)<0}),rng).slice(0,4);
-    var fill=[10,9,8,7,6,5,4,3,2];
-    for(var fi=0;qBase.length<4&&fi<fill.length;fi++)
-      if(bossNs.indexOf(fill[fi])<0&&qBase.indexOf(fill[fi])<0)qBase.push(fill[fi]);
-    qBase.forEach(function(n){mark(base,n)});
-    var revQ=[pickReview(),pickReview()];
-    probPairs=[pickReview(),pickReview()];
-    qSteps=[
-      {type:'q',a:base,b:qBase[0],coins:2,icon:'?'},
-      {type:'q',a:base,b:qBase[1],coins:2,icon:'?'},
-      {type:'q',a:revQ[0].n,b:revQ[0].base,flipped:true,review:true,coins:2,icon:'?'},
-      {type:'q',a:base,b:qBase[2],coins:2,icon:'?'},
-      iw>=4?{type:'q',a:base,b:qBase[3],missing:true,coins:3,icon:'?'}
-           :{type:'q',a:base,b:qBase[3],coins:2,icon:'?'},
-      {type:'q',a:revQ[1].n,b:revQ[1].base,flipped:true,review:true,coins:2,icon:'?'}
-    ];
-  }
-  function prob(slot){
-    var t=tpls2[slot],p=probPairs[slot];
-    return {type:'problem',tpl:t[0],title:t[1],base:p.base,n:p.n,
-      inverse:iw>=6||(iw>=3&&slot===1),coins:5,icon:'🧩'};
+    return score;
   }
   function bossProb(slot){
     var t=tpls2[2+slot];
     return {type:'boss',tpl:t[0],title:t[1],base:base,n:bossNs[slot],
       inverse:(iw>=5&&slot===2)||(iw>=6&&slot===1),coins:slot===2?6:4,icon:'⚔'};
   }
+  if(base===2){
+    var rem2=[2,3,4,5,6,7,8,9,10,11,12].filter(function(n){return bossNs.indexOf(n)<0});
+    var best2=null,bestScore2=1e18;
+    for(var ri=0;ri<rem2.length;ri++)for(var rj=ri+1;rj<rem2.length;rj++){
+      var reserve2=[rem2[ri],rem2[rj]];
+      var rest2=rem2.filter(function(n){return reserve2.indexOf(n)<0});
+      for(var ci=0;ci<rest2.length;ci++)for(var pi=0;pi<rest2.length;pi++){
+        if(pi===ci)continue;
+        for(var qi=0;qi<rest2.length;qi++){
+          if(qi===ci||qi===pi)continue;
+          var carta2=rest2[ci],pratica2=rest2[pi],probN2=rest2[qi];
+          var direct2=rest2.filter(function(n){return n!==carta2&&n!==pratica2&&n!==probN2});
+          var probTarget=iw<=2?8:iw<=4?9:10;
+          var score2=reserveScore(reserve2,direct2.concat([probN2],bossNs))
+            +directScore(direct2)
+            +Math.abs(carta2-5)*3+(carta2>=11?60:carta2===2?46:0)
+            +Math.abs(pratica2-6)*2+(pratica2>=11?60:pratica2===2?60:pratica2===3?26:0)
+            +Math.abs(probN2-probTarget)*3+(probN2<=4?22:probN2>=11?20:0)
+            +rng()*9;
+          if(score2<bestScore2){
+            bestScore2=score2;
+            best2={reserve:reserve2,carta:carta2,pratica:pratica2,prob:probN2,direct:direct2};
+          }
+        }
+      }
+    }
+    [best2.carta,best2.pratica,best2.prob].concat(best2.direct,best2.reserve)
+      .forEach(function(n){mark(base,n)});
+    var d2=best2.direct.slice().sort(function(a,b){return a-b});
+    var dSlots2=iw>=4?shuffleWith([d2[0],d2[1]],rng).concat([d2[2]]):shuffleWith(d2,rng);
+    var probStep2={type:'problem',tpl:tpls2[0][0],title:tpls2[0][1],base:2,n:best2.prob,
+      inverse:iw>=6,coins:5,icon:'🧩'};
+    return [
+      {type:'trick',icon:'💡',label:iw===1?'Carta do truque':'Treino sem pressa',
+       trickBase:2,exN:best2.carta,practice:[2,best2.pratica]},
+      {type:'q',a:2,b:dSlots2[0],coins:2,icon:'?'},
+      {type:'q',a:dSlots2[1],b:2,flipped:true,coins:2,icon:'?'},
+      probStep2,
+      {type:'rescue',icon:iw===1?'🔓':'🐾',label:iw===1?'Jaula do companheiro':'Base dos companheiros'},
+      iw>=4?{type:'q',a:2,b:dSlots2[2],missing:true,coins:3,icon:'?'}
+           :{type:'q',a:2,b:dSlots2[2],coins:2,icon:'?'},
+      {type:'bossIntro',icon:'⚔',label:'Arena de '+w2.boss},
+      bossProb(0),bossProb(1),bossProb(2),
+      {type:'victory',icon:'🏆'}
+    ];
+  }
+  var rem=[2,3,4,5,6,7,8,9,10].filter(function(n){return bossNs.indexOf(n)<0});
+  var best=null,bestScore=1e18;
+  for(var ai=0;ai<rem.length;ai++)for(var aj=ai+1;aj<rem.length;aj++){
+    var reserve=[rem[ai],rem[aj]];
+    var rest=rem.filter(function(n){return reserve.indexOf(n)<0});
+    for(var ki=0;ki<rest.length;ki++){
+      var carta=rest[ki];
+      var direct=rest.filter(function(n){return n!==carta});
+      var score=reserveScore(reserve,direct.concat(bossNs))
+        +directScore(direct)
+        +Math.abs(carta-6)*3+(carta===2?60:carta===10?8:0)
+        +rng()*9;
+      if(score<bestScore){bestScore=score;best={reserve:reserve,carta:carta,direct:direct}}
+    }
+  }
+  [best.carta].concat(best.direct,best.reserve).forEach(function(n){mark(base,n)});
+  /* prática da carta: revisão da tabuada anterior, sem pressa, sem roubar
+     par da fase nem da reserva */
+  var practice=null,practiceScore=1e18;
+  for(var pa=2;pa<base;pa++)for(var pb=3;pb<=10;pb++){
+    if(used[pairKey(pa,pb)])continue;
+    var pScore=Math.abs(pa-(base-1))*4+Math.abs(pb-6)*2+rng()*9;
+    if(pScore<practiceScore){practiceScore=pScore;practice=[pa,pb]}
+  }
+  if(!practice)practice=[2,6];
+  mark(practice[0],practice[1]);
+  var revQ=[pickReview(),pickReview(),pickReview()];
+  var probPairs=[pickReview(),pickReview()];
+  var d=best.direct.slice().sort(function(a,b){return a-b});
+  var dSlots=iw>=4?shuffleWith([d[0],d[1]],rng).concat([d[2]]):shuffleWith(d,rng);
+  function revStep(r){return {type:'q',a:r.n,b:r.base,flipped:true,review:true,coins:2,icon:'?'}}
+  var qSteps=[
+    {type:'q',a:base,b:dSlots[0],coins:2,icon:'?'},
+    {type:'q',a:base,b:dSlots[1],coins:2,icon:'?'},
+    revStep(revQ[0]),
+    revStep(revQ[1]),
+    iw>=4?{type:'q',a:base,b:dSlots[2],missing:true,coins:3,icon:'?'}
+         :{type:'q',a:base,b:dSlots[2],coins:2,icon:'?'},
+    revStep(revQ[2])
+  ];
+  function prob(slot){
+    var t=tpls2[slot],p=probPairs[slot];
+    return {type:'problem',tpl:t[0],title:t[1],base:p.base,n:p.n,
+      inverse:iw>=6||(iw>=3&&slot===1),coins:5,icon:'🧩'};
+  }
   return [
-    {type:'trick',icon:'💡',label:iw===1?'Carta do truque':'Treino sem pressa'},
+    {type:'trick',icon:'💡',label:iw===1?'Carta do truque':'Treino sem pressa',
+     trickBase:base,exN:best.carta,practice:practice},
     qSteps[0],qSteps[1],qSteps[2],prob(0),
     {type:'rescue',icon:iw===1?'🔓':'🐾',label:iw===1?'Jaula do companheiro':'Base dos companheiros'},
     qSteps[3],qSteps[4],qSteps[5],prob(1),
@@ -2348,38 +2518,51 @@ function companionHint(key,q){
     ' — conte somando '+n+' a cada grupo aceso, sem se perder.';
 }
 function neighborN(step,n){
-  /* Troca após erro: pergunta EQUIVALENTE e NOVA de verdade — nunca repete
-     par já respondido nesta fase, par que ainda vem, par da carta do truque
-     nem a mesma conta. usedPairs nasce com todos os pares da fase e a carta
-     marca os dela, então candidato bom é o que não está em usedPairs.
-     Equivalente de verdade: fator perto do original, sem cair para o 2/3
-     trivial nem esticar longe demais — 11/12 valem mais que o 2, e repetir
-     conta decorada é pior que esticar um pouco. */
+  /* Troca após erro: pergunta EQUIVALENTE, dentro da tabuada (fator 2–12,
+     nunca acima) e sem repetir. Nas fases normais buildSteps reserva 2
+     fatores para isso, então a troca usa um fator novo e perto do errado.
+     Candidatos são pontuados: distância do fator errado manda; cair no
+     fator 2 (dobro, bem mais fácil) ou no 11/12 (fora da carta da tabuada,
+     bem mais difícil) é penalizado; repetir conta já respondida também.
+     Só quando a reserva acaba (errar muitas vezes, fase final lotada) a
+     troca revisa a conta já vista mais perto — ainda dentro de 2–12,
+     nunca roubando pergunta que ainda vem nem a carta/prática. */
   var base=step.tpl?step.base:(step.flipped?step.b:step.a);
   if(!state.usedPairs)state.usedPairs=usedPairsFromSteps(STEPS);
-  var best=null,bestScore=1e9;
-  for(var v=2;v<=20;v++){
-    if(v===n||state.usedPairs[pairKey(base,v)])continue;
-    var score=Math.abs(v-n)*3+(v<4&&n>=5?12:0)+(v>12?60+(v-12)*6:v>10?25:0);
+  var idx=STEPS.indexOf(step),past={},future={},carta={};
+  STEPS.forEach(function(st,i){
+    var k=stepPair(st);
+    if(st.type==='trick'){
+      if(k)carta[k]=1;
+      if(st.practice)carta[pairKey(st.practice[0],st.practice[1])]=1;
+      return;
+    }
+    if(!k)return;
+    if(i<idx)past[k]=1;else if(i>idx)future[k]=1;
+  });
+  if(state.trickPractice)carta[pairKey(state.trickPractice[0],state.trickPractice[1])]=1;
+  var current=pairKey(base,n),best=null,bestScore=1e9;
+  for(var v=2;v<=12;v++){
+    if(v===n)continue;
+    var key=pairKey(base,v);
+    if(future[key]||carta[key])continue;
+    /* no Mundo do Dobro, ×11/×12 é só dobrar (dentro da tabuada 2–12 e
+       equivalente ao ×10); nas outras tabuadas é fator fora da carta e
+       bem mais difícil, por isso a penalidade muda com a base */
+    var score=Math.abs(v-n)*4
+      +(v===2?(n>=6?26:n>=4?14:12):0)
+      +(v===3?(n>=8?14:n>=6?6:0):0)
+      +(v===11?(base===2?(n>=10?2:n===9?14:n===8?20:28):n<=8?42:n<=9?32:n===10?24:8):0)
+      +(v===12?(base===2?(n>=11?2:n===10?12:24):n<=9?50:n<=10?34:n===11?20:8):0);
+    if(past[key])score+=20; /* repetir conta já respondida facilita */
+    else if(state.usedPairs[key]&&key!==current)score+=32; /* já foi troca nesta fase */
     if(score<bestScore){bestScore=score;best=[v]}
     else if(score===bestScore)best.push(v);
-  }
-  if(!best){ /* rede de segurança: fase lotada, revisa o vizinho mais perto
-                que não rouba pergunta futura nem repete a mesma conta */
-    var idx=STEPS.indexOf(step),future={};
-    for(var i=idx+1;i<STEPS.length;i++){var k=stepPair(STEPS[i]);if(k)future[k]=1}
-    for(var v2=2;v2<=20;v2++){
-      if(v2===n||future[pairKey(base,v2)])continue;
-      var score2=Math.abs(v2-n);
-      if(score2<bestScore){bestScore=score2;best=[v2]}
-      else if(score2===bestScore)best.push(v2);
-    }
   }
   var chosen=best?best[Math.floor(Math.random()*best.length)]:n;
   state.usedPairs[pairKey(base,chosen)]=1;
   return chosen;
 }
-
 
 function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,restoreOpts){
   if(state.timerId){clearInterval(state.timerId);state.timerId=null}
@@ -2824,7 +3007,7 @@ function showIntro(){
      ?'<p class="lead" style="text-align:center">💾 '+(state.restored?'Você voltou! Seu progresso estava guardado <b>neste aparelho</b>.':'Seu progresso fica guardado <b>neste aparelho</b> por 12 horas.')+' Vai jogar outra pessoa neste aparelho? Toque em <b>Começar do zero</b> ou digite o código dela.</p>'
      :'')+
    '<div class="code-row">'+
-     '<input id="introCodeInput" maxlength="24" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXXX-XXXX-XXXX-XXXX" aria-label="Digite seu código curto para continuar de onde parou">'+
+     '<input id="introCodeInput" maxlength="26" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXX-XXX-XXX-XXX-XXX-XXX" aria-label="Digite seu código curto para continuar de onde parou">'+
      '<button class="btn btn-ghost" id="introLoadBtn" type="button">⌨ Continuar pelo código</button>'+
    '</div><p class="code-msg" id="introCodeMsg" aria-live="polite"></p>'+
    '<button class="btn btn-ghost" id="freshBtn" type="button" style="margin-top:6px">↩ Começar do zero (apaga o salvamento deste aparelho)</button>');
@@ -2879,33 +3062,62 @@ function openStep(){
   else if(step.type==='victory')showVictory();
 }
 function trickPairs(base){
-  /* Exemplo e prática da carta usam contas que NÃO caem nesta fase:
-     a carta ensina o método sem entregar nenhuma resposta da fase. */
-  if(state.trickExampleN&&state.trickPractice)
-    return {exN:state.trickExampleN,practice:state.trickPractice};
+  /* Exemplo e prática da carta usam contas que NÃO caem nesta fase e ficam
+     dentro da tabuada (fator 2–12): a carta ensina o método sem entregar
+     nenhuma resposta da fase. Nas fases normais quem escolhe é buildSteps,
+     na repartição de fatores da fase; aqui só lemos a escolha guardada no
+     passo da carta. Cache de salvamento antigo só vale se continuar dentro
+     da tabuada e fora das perguntas da fase (nada de voltar 2×13/2×14). */
   if(!state.usedPairs)state.usedPairs=usedPairsFromSteps(STEPS);
-  var rng=rngFrom((state.seed||1)+state.phase*131);
-  var exN=null;
-  var exCands=shuffleWith([6,7,8,9,10,5,4,3],rng).concat(shuffleWith([11,12,13],rng));
-  for(var i=0;i<exCands.length;i++)
-    if(!state.usedPairs[pairKey(base,exCands[i])]){exN=exCands[i];break}
-  if(exN===null)exN=14;
+  var questionPairs={};
+  STEPS.forEach(function(st){
+    if(st.type==='trick')return;
+    var k=stepPair(st);if(k)questionPairs[k]=1;
+  });
+  function validPair(a,b){
+    return a>=2&&a<=12&&b>=2&&b<=12&&!questionPairs[pairKey(a,b)];
+  }
+  if(state.trickExampleN&&state.trickPractice&&
+     validPair(base,state.trickExampleN)&&
+     validPair(state.trickPractice[0],state.trickPractice[1])&&
+     pairKey(base,state.trickExampleN)!==pairKey(state.trickPractice[0],state.trickPractice[1])){
+    state.usedPairs[pairKey(base,state.trickExampleN)]=1;
+    state.usedPairs[pairKey(state.trickPractice[0],state.trickPractice[1])]=1;
+    return {exN:state.trickExampleN,practice:state.trickPractice};
+  }
+  state.trickExampleN=null;state.trickPractice=null;
+  var trickStep=null;
+  STEPS.forEach(function(st){if(st.type==='trick'&&st.exN)trickStep=st});
+  var exN=null,practice=null;
+  if(trickStep&&trickStep.trickBase===base){
+    exN=trickStep.exN;practice=trickStep.practice;
+  }else{
+    /* Fase 49 (revisão): escolhe exemplo/prática novos dentro da tabuada,
+       fugindo dos pares da fase */
+    var rng=rngFrom((state.seed||1)+state.phase*131);
+    var exCands=shuffleWith([6,7,8,9,5,10,4,3],rng).concat([11,12,2]);
+    for(var i=0;i<exCands.length;i++)
+      if(validPair(base,exCands[i])&&!state.usedPairs[pairKey(base,exCands[i])]){exN=exCands[i];break}
+    if(exN===null)exN=6;
+    var aCands=state.phase===49?[7,8,6,9,5,4,3,2]
+      :(base>2?Array.from({length:base-2},function(_,k){return base-1-k}):[2]);
+    var bCands=shuffleWith([6,7,8,9,5,10,4,3,2],rng).concat([11,12]);
+    outer:
+    for(var ai=0;ai<aCands.length;ai++)
+      for(var bi=0;bi<bCands.length;bi++)
+        if(validPair(aCands[ai],bCands[bi])&&
+           !state.usedPairs[pairKey(aCands[ai],bCands[bi])]&&
+           pairKey(aCands[ai],bCands[bi])!==pairKey(base,exN)){
+          practice=[aCands[ai],bCands[bi]];break outer;
+        }
+    if(!practice)practice=[2,6];
+  }
   state.usedPairs[pairKey(base,exN)]=1;
-  var practice=null;
-  var aCands=state.phase===49?[7,8,6,9,5,4,3,2]
-    :(base>2?Array.from({length:base-2},function(_,k){return base-1-k}):[2]);
-  var bCands=shuffleWith([6,7,8,9,10,5,4,3,2],rng).concat(shuffleWith([11,12,13,14],rng));
-  outer:
-  for(var ai=0;ai<aCands.length;ai++)
-    for(var bi=0;bi<bCands.length;bi++)
-      if(!state.usedPairs[pairKey(aCands[ai],bCands[bi])]){
-        practice=[aCands[ai],bCands[bi]];break outer;
-      }
-  if(!practice)practice=[2,15];
   state.usedPairs[pairKey(practice[0],practice[1])]=1;
   state.trickExampleN=exN;state.trickPractice=practice;
   return {exN:exN,practice:practice};
 }
+
 function showTrick(){
   state.panelReturn=showTrick;state.questionActive=false;state.screen='step';saveGame();
   var ph=state.phase;
@@ -3171,23 +3383,40 @@ function showBossRetry(fromRestore){
       state.usedPairs[pairKey(STEPS[rj].base,STEPS[rj].n)]=1;
     }
   }else{
-    /* nova tentativa, probleminhas novos: nada de decorar as três respostas */
+    /* nova tentativa, probleminhas novos e dentro da tabuada (2–12): usa
+       primeiro os fatores de reserva que sobraram, depois revisa conta já
+       vista; repetir a conta do chefão (decorar a resposta) é o último
+       recurso, e sair da tabuada não é recurso nenhum */
+    var oldBossPairs={},pastPairs={},cartaPairs={};
+    STEPS.forEach(function(st){
+      var k=stepPair(st);
+      if(st.type==='trick'){
+        if(k)cartaPairs[k]=1;
+        if(st.practice)cartaPairs[pairKey(st.practice[0],st.practice[1])]=1;
+      }else if(st.type==='boss'){if(k)oldBossPairs[k]=1}
+      else if(k)pastPairs[k]=1;
+    });
+    if(state.trickPractice)cartaPairs[pairKey(state.trickPractice[0],state.trickPractice[1])]=1;
     state.seed=Math.floor(Math.random()*2147483647)+1;
     var fresh=buildSteps(state.phase,state.seed);
     for(var j=state.step;j<STEPS.length&&j<fresh.length;j++)STEPS[j]=fresh[j];
     if(!state.usedPairs)state.usedPairs={};
+    var chosenBoss={};
     for(var bj=state.step;bj<STEPS.length;bj++){
       var bst=STEPS[bj];
       if(bst.type!=='boss')continue;
-      if(state.usedPairs[pairKey(bst.base,bst.n)]){
-        var bestN=null,bestScore=1e9;
-        for(var bc=2;bc<=20;bc++){
-          if(state.usedPairs[pairKey(bst.base,bc)])continue;
-          var bScore=Math.abs(bc-bst.n)*3+(bc<4&&bst.n>=5?12:0)+(bc>12?60+(bc-12)*6:bc>10?25:0);
-          if(bScore<bestScore){bestScore=bScore;bestN=bc}
-        }
-        if(bestN!==null)bst.n=bestN;
+      var bestN=null,bestScore=1e9;
+      for(var bc=2;bc<=12;bc++){
+        var bKey=pairKey(bst.base,bc);
+        if(chosenBoss[bKey]||cartaPairs[bKey])continue;
+        var bScore=Math.abs(bc-8)*3
+          +(bc===2?30:bc===3?16:bc===11?18:bc===12?26:0)
+          +(oldBossPairs[bKey]?32:pastPairs[bKey]?16:state.usedPairs[bKey]?24:0)
+          +Math.random()*2;
+        if(bScore<bestScore){bestScore=bScore;bestN=bc}
       }
+      if(bestN!==null)bst.n=bestN;
+      chosenBoss[pairKey(bst.base,bst.n)]=1;
       state.usedPairs[pairKey(bst.base,bst.n)]=1;
     }
     state.retryBoss=STEPS.filter(function(st){return st.type==='boss'})
@@ -3444,12 +3673,15 @@ function restoreSavedGame(d){
     Object.keys(d.usedPairs).forEach(function(k){
       if(/^\d+x\d+$/.test(k))state.usedPairs[k]=1;
     });
-  state.trickExampleN=clampNum(d.trickExampleN,2,16,0)||null;
-  state.trickPractice=(Array.isArray(d.trickPractice)&&d.trickPractice.length===2)
-    ?[clampNum(d.trickPractice[0],2,16,2),clampNum(d.trickPractice[1],2,16,6)]:null;
+  /* salvamento de versão antiga pode trazer carta/prática fora da tabuada
+     (2×13/2×14): descarta e a carta nova é escolhida dentro de 2–12 */
+  state.trickExampleN=(d.trickExampleN>=2&&d.trickExampleN<=12)?clampNum(d.trickExampleN,2,12,0):null;
+  state.trickPractice=(Array.isArray(d.trickPractice)&&d.trickPractice.length===2&&
+      d.trickPractice[0]>=2&&d.trickPractice[0]<=12&&d.trickPractice[1]>=2&&d.trickPractice[1]<=12)
+    ?[clampNum(d.trickPractice[0],2,12,2),clampNum(d.trickPractice[1],2,12,6)]:null;
   state.retryBoss=(Array.isArray(d.retryBoss)?d.retryBoss:[])
     .filter(function(rb){return rb&&PROBLEM_DEFS[rb.tpl]})
-    .slice(0,3).map(function(rb){return {n:clampNum(rb.n,2,20,6),tpl:rb.tpl,
+    .slice(0,3).map(function(rb){return {n:clampNum(rb.n,2,12,6),tpl:rb.tpl,
       title:String(rb.title||PROBLEM_DEFS[rb.tpl].icon).slice(0,80),inverse:!!rb.inverse}});
   if(!state.retryBoss.length)state.retryBoss=null;
   state.replayPhase=d.phase<state.maxPhase||(d.phase===50&&state.completed)||
@@ -3479,7 +3711,8 @@ function restoreSavedGame(d){
       bossFill.style.width=(state.bossMax?state.bossHP/state.bossMax*100:0)+'%';
     }
     setObjective(objectiveForStep());
-    var safeN=clampNum(d.pendingN||d.currentN,2,20,0);
+    var rawN=d.pendingN||d.currentN;
+    var safeN=(rawN>=2&&rawN<=12)?clampNum(rawN,2,12,0):0; /* troca antiga fora da tabuada não volta */
     showQuestion(step,step.type==='boss',step.type==='problem',
       safeN||undefined,true,!!d.hintShown,
       {remaining:(typeof d.timerRemaining==='number'&&isFinite(d.timerRemaining)&&d.timerRemaining>0)?Math.min(d.timerRemaining,120):0,
