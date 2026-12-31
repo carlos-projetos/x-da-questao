@@ -777,7 +777,13 @@ function decodeCode(raw){
 function saveSnapshot(phaseOverride){
   var paidPh=frontierPaidPhase(state.maxPhase,state.completed,state.diamond49Awarded);
   var paid=(state.paidByPhase&&state.paidByPhase[paidPh])||{coins:0,stars:0};
-  return {phase:phaseOverride||state.phase,maxPhase:state.maxPhase,coins:state.coins,
+  /* "Código atual" (rodapé, modelo de caderno, professor, copiar) na tela
+     de vitória tem que ser o MESMO código da vitória — o da próxima fase.
+     Sem isso havia dois códigos diferentes na mesma tela e quem copiasse
+     o do rodapé voltava para a fase já vencida. Fase 49 salva nela mesma
+     e a 50 salva a conquista, como na vitória. */
+  var snapPhase=phaseOverride||((state.finished&&state.phase<49)?state.phase+1:state.phase);
+  return {phase:snapPhase,maxPhase:state.maxPhase,coins:state.coins,
     diamonds:state.diamonds,stars:state.stars,companion:state.companion,
     unlockedMask:state.unlockedMask,shopMask:state.shopMask,completed:state.completed,
     diamond49Awarded:!!state.diamond49Awarded,paidCoins:paid.coins,paidStars:paid.stars};
