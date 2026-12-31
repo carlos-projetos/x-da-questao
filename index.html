@@ -213,7 +213,7 @@ h1{font-size:2rem}h2{font-size:1.6rem}
   box-shadow:0 6px 0 rgba(0,0,0,.5),inset 0 2px 0 rgba(255,255,255,.35);user-select:none;-webkit-user-select:none;touch-action:none}
 .ctl:active,.ctl.held{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
 .ctl .ic{font-size:1.55rem}
-.ctl small{font-size:.75rem;font-family:"Nunito";font-weight:900;letter-spacing:.08em;text-transform:uppercase;opacity:.92}
+.ctl{overflow:hidden}.ctl small{font-size:.75rem;font-family:"Nunito";font-weight:900;letter-spacing:.03em;text-transform:uppercase;opacity:.92;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip}
 .ctl.move{flex:1;background:linear-gradient(180deg,#3a4a9e,#26336e)}
 .ctl.jump{flex:1.1;background:linear-gradient(180deg,#2fd4ff,#1488c9);color:var(--ink)}
 .ctl.run{flex:1.5;background:linear-gradient(180deg,#57e389,#1db954);color:var(--ink)}
@@ -269,12 +269,29 @@ footer{margin-top:14px;text-align:center;color:#c9d4f5;font-weight:800;font-size
 }
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(max-width:640px){
-  .stage{height:clamp(500px,66vh,620px)}
+  /* Celular: HUD + palco + controles cabem na tela sem rolar; o palco
+     encolhe (flex) em vez de empurrar os botões para fora da dobra. */
+  .wrap{padding:6px 8px 8px}
+  .hud{gap:4px;margin-bottom:6px;flex:none}
+  .logo{font-size:1.02rem;gap:6px}.logo small{font-size:.62rem}
+  .x-badge{width:34px;height:34px;font-size:1.3rem;border-radius:10px}
+  .stage{height:clamp(300px,calc(100dvh - 218px),700px)}
+  .controls{flex:none;margin-top:8px}
+  .ctl{min-height:62px;border-radius:16px;padding:4px 1px}
+  .ctl .ic{font-size:1.3rem;line-height:1}
+  .ctl small{font-size:clamp(.6rem,2.7vw,.74rem);letter-spacing:.01em}
+  .controls-hint{display:none}
+  @media(max-height:700px){
+    .stage{height:clamp(280px,calc(100dvh - 256px),700px)}
+    .hud{gap:3px}.pill{min-height:32px;padding:3px 7px}
+    .icon-btn{min-height:36px;padding:4px 6px}
+    .ctl{min-height:58px}
+  }
+
   .objective{font-size:.86rem;max-width:53%;padding:7px 10px}
   .minimap{width:34%;padding:7px 9px 9px}
   .bubble{top:92px;font-size:.94rem}
   .stage.boss .bubble{top:128px}
-  .logo{font-size:1.2rem}.x-badge{width:40px;height:40px}
   .overlay{max-height:72%;padding:12px 14px 14px}
   .btn-row,.btn-row3{gap:8px}
   .btn{min-height:50px;font-size:1rem;padding:10px 12px}
@@ -312,9 +329,9 @@ footer{margin-top:14px;text-align:center;color:#c9d4f5;font-weight:800;font-size
   .code-row{grid-template-columns:1fr}.code-row .btn{width:100%}
   .code-big{font-size:1.45rem}
   .btn-jogar{min-height:88px;font-size:2rem;margin-bottom:12px}
-  .pill{padding:6px 10px;min-height:38px;font-size:.92rem}
-  .icon-btn{min-height:46px;padding:7px 9px;font-size:.86rem}
-  .controls{gap:6px}.ctl small{font-size:.78rem}
+  .pill{padding:4px 8px;min-height:34px;font-size:.85rem}
+  .icon-btn{min-height:38px;min-width:38px;padding:5px 7px;font-size:.8rem}
+  .controls{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -370,7 +387,7 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
     <button class="ctl run" id="btnRun" aria-label="Correr até o portal"><span class="ic">🏃</span><small>Portal</small></button>
     <button class="ctl interact" id="btnInteract" aria-label="Interagir com o portal"><span class="ic">✋</span><small>Interagir</small></button>
   </nav>
-  <p class="controls-hint">Segure ◀ ▶ para correr · ⬆ pula e pega moeda alta · toque no X para ele falar · teclado: setas, espaço e E</p>
+  <p class="controls-hint">Segure ◀ ▶ para correr · ⬆ pula e pega moeda alta · ✋ Interagir abre o portal · teclado: setas, espaço e E</p>
 
   <p class="sr-only" id="liveRegion" aria-live="assertive"></p>
 
@@ -1399,7 +1416,7 @@ function objectiveForStep(){
   if(s.type==='problem')return 'Resolva o problema no portal 🧩';
   if(s.type==='escape')return 'A gaiola vai se abrir… 🔓';
   if(s.type==='finalIntro')return 'Os chefões se uniram! 🌌';
-  return 'Corra até o portal e responda '+(s.missing?s.a+' × ? = '+(s.a*s.b):s.a+' × '+s.b);
+  return 'Corra com ▶ até o portal, aperte ✋ Interagir e responda '+(s.missing?s.a+' × ? = '+(s.a*s.b):s.a+' × '+s.b);
 }
 
 /* ================= Partículas ================= */
@@ -1835,9 +1852,9 @@ function update(dt){
       var target=currentCheckpointX()-6;
       if(hero.x<target-4)moving=1;
       else{
-        state.autoRun=false;hero.x=target;
-        if(state.queueOpen){state.queueOpen=false;openStep()}
-        else say('Cheguei! Aperte ✋ INTERAGIR para entrar no portal!');
+        state.autoRun=false;state.queueOpen=false;hero.x=target;
+        say('Cheguei! Aperte ✋ INTERAGIR para entrar no portal!');
+        announce('Você chegou ao portal. Aperte o botão Interagir para entrar.');
       }
     }
   }
@@ -1890,20 +1907,24 @@ function loop(ts){
 
 /* ================= Interações do mundo ================= */
 function jump(){
-  if(state.overlayOpen){tapHero();return}
+  if(state.overlayOpen)return; /* painel aberto: Pular não faz nada escondido */
   if(hero.y===0){hero.vy=820;hero.y=1;sndJump();say('Iupiii! 🪙 Moeda alta, aí vou eu!')}
 }
-function runToPortal(openOnArrive){
+function runToPortal(){
+  /* Botão Portal / Interagir de longe: ajuda a chegar, mas quem abre o
+     desafio é a criança apertando ✋ Interagir já no portal. */
   if(state.overlayOpen||state.finished)return;
-  if(Math.abs(hero.x-currentCheckpointX())<70){if(openOnArrive)openStep();return}
-  state.autoRun=true;state.queueOpen=!!openOnArrive;hero.dir=1;
+  if(Math.abs(hero.x-currentCheckpointX())<86){
+    say('Já estou no portal! Aperte ✋ INTERAGIR para entrar!');return;
+  }
+  state.autoRun=true;state.queueOpen=false;hero.dir=1;
   say('Correndo para o portal! 🏃💨');
 }
 function interact(){
   if(state.overlayOpen||state.finished)return;
   sndPortal();
   if(Math.abs(hero.x-currentCheckpointX())<86)openStep();
-  else runToPortal(true);
+  else runToPortal();
 }
 function xPhrases(){
   var w=worldOf(state.phase),b=w?w.base:9,boss=currentBoss();
@@ -1944,9 +1965,25 @@ function holdButton(id,on,off){
 }
 holdButton('btnLeft',function(){keys.left=true;state.autoRun=false},function(){keys.left=false});
 holdButton('btnRight',function(){keys.right=true;state.autoRun=false},function(){keys.right=false});
-document.getElementById('btnJump').onclick=function(){jump()};
-document.getElementById('btnRun').onclick=function(){sndClick();runToPortal(true)};
-document.getElementById('btnInteract').onclick=function(){interact()};
+/* Pular/Portal/Interagir respondem ao encostar o dedo (pointerdown),
+   igual às setas; o click seguinte é ignorado para não duplicar.
+   Teclado (Enter/Espaço no botão focado) continua valendo pelo click. */
+function pressButton(id,fn){
+  var b=document.getElementById(id),lastTouch=0;
+  b.addEventListener('pointerdown',function(e){
+    e.preventDefault();lastTouch=Date.now();b.classList.add('held');fn();
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){
+    b.addEventListener(ev,function(){b.classList.remove('held')});
+  });
+  b.addEventListener('click',function(){
+    if(Date.now()-lastTouch<700)return;
+    fn();
+  });
+}
+pressButton('btnJump',function(){jump()});
+pressButton('btnRun',function(){sndClick();runToPortal()});
+pressButton('btnInteract',function(){interact()});
 window.addEventListener('keydown',function(e){
   var tag=e.target&&e.target.tagName;
   if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
@@ -3023,9 +3060,9 @@ function showIntro(){
   document.getElementById('introCodeInput').addEventListener('keydown',function(e){if(e.key==='Enter')loadCodeFrom('introCodeInput','introCodeMsg')});
   document.getElementById('startBtn').onclick=function(){
     sndGood();state.started=true;state.screen='step';state.panelReturn=null;hideOverlay();setObjective(objectiveForStep());saveGame();
-    say(ph===50?'Sou o X! Para a arena final! 🌌':'Sou o X! Bora correr até o primeiro portal! 🏃');
-    announce('Fase '+ph+' começou. '+objectiveForStep());
-    state.autoRun=true;state.queueOpen=true;
+    say(ph===50?'Sou o X! Segure ▶ para correr até a arena! 🌌':'Sua vez! Segure ▶ para correr, ⬆ para pular e ✋ no portal! 🏃');
+    announce('Fase '+ph+' começou. Segure a seta para a direita para correr até o portal e aperte Interagir para entrar. '+objectiveForStep());
+    state.autoRun=false;state.queueOpen=false;
   };
   announce('X da Questão, Fase '+ph+' de 50. '+phaseName(ph)+'. Toque em JOGAR para começar.');
   saveGame();
@@ -3040,10 +3077,11 @@ function completeStepAndAdvance(){
     openStep();return;
   }
   hideOverlay();
-  say(next.type==='rescue'?'Ouvi um pedido de socorro! Corre! 🔓':
-      next.type==='bossIntro'?'A arena de '+currentBoss().boss+'… lá vou eu! ⚔':
-      next.type==='escape'?'A gaiola… está tremendo! 🔓':'Portal vencido! Correndo para o próximo! 🏃💨');
-  state.autoRun=true;state.queueOpen=true;
+  say(next.type==='rescue'?'Ouvi um pedido de socorro! Segure ▶ e corre! 🔓':
+      next.type==='bossIntro'?'A arena de '+currentBoss().boss+'… segure ▶, lá vou eu! ⚔':
+      next.type==='escape'?'A gaiola… está tremendo! Segure ▶! 🔓':'Portal vencido! Sua vez: segure ▶ até o próximo portal! 🏃');
+  announce('Corra com a seta para a direita até o próximo portal, pule para pegar a moeda alta e aperte Interagir no portal.');
+  state.autoRun=false;state.queueOpen=false;
 }
 function openStep(){
   var step=STEPS[state.step];
