@@ -2749,7 +2749,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       speak(plainText(fb.innerHTML));
       var swappedT=false;
       var goNextT=function(){if(swappedT||state.answered||!fb.isConnected)return;swappedT=true;sndPortal();showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪')};
-      document.getElementById('fbNext').onclick=goNextT;setTimeout(goNextT,7000);
+      (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goNextT;setTimeout(goNextT,12000);
       return;
     }
     if(isFinal){
@@ -2763,10 +2763,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='finalRetry';state.questionActive=false;saveGame();
         var goF=function(){if(fb.isConnected)showFinalRetry()};
-        document.getElementById('fbNext').onclick=goF;setTimeout(goF,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goF;setTimeout(goF,12000);
         return;
       }
-      say('Foi meu primeiro erro na final! Agora vai! 💪');
+      say('Foi um erro na final ('+state.finalErrors+'/3). Respira: agora vai! 💪');
       fb.innerHTML=head+'Foi um erro da fase final ('+state.finalErrors+'/3). O portal troca por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>.'+
         (state.hintUsedInPhase?'':' Se travar, você ainda tem a dica única desta fase.');
     }else if(isBoss){
@@ -2780,7 +2780,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='bossRetry';state.questionActive=false;saveGame();
         var goB=function(){if(fb.isConnected)showBossRetry()};
-        document.getElementById('fbNext').onclick=goB;setTimeout(goB,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goB;setTimeout(goB,12000);
         return;
       }
       say('Ainda tenho chance aqui — agora vai! 💪');
@@ -2797,7 +2797,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='phaseRetry';state.questionActive=false;saveGame();
         var goP=function(){if(fb.isConnected)showPhaseRetry()};
-        document.getElementById('fbNext').onclick=goP;setTimeout(goP,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goP;setTimeout(goP,12000);
         return;
       }
       say(['Quase! Respira e tenta outra! 💛','Boa tentativa! Outra vem aí! 💪','Sem vergonha: errar é treinar! 💛','Respira… a próxima é sua! ⭐'][Math.floor(Math.random()*4)]);
@@ -2816,8 +2816,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);
       say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪');
     };
-    document.getElementById('fbNext').onclick=goNext;
-    setTimeout(goNext,7000);
+    (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goNext;
+    setTimeout(goNext,12000);
   }
   if(timerSecs&&!restoreOpts.answered){
     var remaining=startRemaining,timerText=document.getElementById('timerText'),
@@ -2830,6 +2830,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
     state.timerId=setInterval(function(){
       var now=Date.now(),elapsed=Math.min(1.5,(now-lastTick)/1000);lastTick=now;
       if(document.hidden||state.answered||state.swapping||state.timerPaused)return;
+      /* Calma e acesso: pausa sensorial e painel aberto param o relógio de verdade;
+         desligar o relógio vale já na pergunta atual, não só na próxima */
+      if(document.body.classList.contains('g8-paused')||document.body.classList.contains('g8-panel-open'))return;
+      try{if(localStorage.getItem('x-sem-relogio')==='1')return}catch(e){}
       remaining-=elapsed;state.timerRemaining=Math.max(0,remaining);
       var shown=Math.max(0,Math.ceil(remaining));
       if(timerText&&shown!==lastShown){timerText.textContent='⏱ '+shown+'s';lastShown=shown;
@@ -2857,7 +2861,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         sndGood();setTimeout(sndCoin,180);
         hero.celebrate=1.1;hero.gesture=0.8;
         confettiAt(hero.x,stage.clientHeight-300);
-        var praise=['Isso aí! 🎉','Mandou bem! ⭐','Conta certinha! 💪','Que rápido! 🚀'][Math.floor(Math.random()*4)];
+        var praise=['Isso aí! 🎉','Mandou bem! ⭐','Conta certinha! 💪','Você pensou e acertou! 🧠'][Math.floor(Math.random()*4)];
         fb.innerHTML=praise+(awd.replay
           ?' <b>Treino de fase já vencida:</b> moedas e estrelas não pagam de novo — o prêmio vem nas fases novas! 💪'
           :' <b>+'+earned+' moedas</b>'+(awd.star?' · <b>+1 estrela ★</b>':'')+
@@ -3051,6 +3055,7 @@ function showIntro(){
   say(bubbleLine);
   showOverlay(
    '<button class="btn btn-jogar" id="startBtn">▶ JOGAR!</button>'+
+   '<p class="howto">🏃 Corra até o portal · ✋ <b>Interagir</b> · responda pensando em grupos: <b>2 × 3 = 2 grupos de 3</b>. Errar troca a pergunta, sem vergonha. 💛</p>'+
    '<div class="kicker">'+kicker+'</div><h1>'+phaseName(ph)+'</h1>'+
    (w?'<div class="kicker" style="color:var(--gold)">'+w.region+' — partes libertadas</div>'+regionHTML(ph):'')+
    '<div style="margin:0 0 12px">'+
@@ -3815,6 +3820,9 @@ body.g8-contrast{background:#000!important;color:#fff!important}
 body.g8-contrast :is(div,section,article,main,header,footer,nav,p,span,li,h1,h2,h3,h4,label,small){background-color:transparent!important;color:#fff!important;text-shadow:none!important}
 body.g8-contrast :is(button,a,input,select,textarea){background:#000!important;color:#ffff00!important;border:3px solid #ffff00!important;text-shadow:none!important}
 body.g8-contrast button:disabled{color:#bbb!important;border-color:#bbb!important}
+.howto{text-align:center;font-weight:900;color:#dbe4ff;background:rgba(141,255,63,.12);border:2px solid rgba(141,255,63,.45);border-radius:14px;padding:9px 12px;margin:0 0 12px;line-height:1.4}
+body{padding-bottom:max(72px,env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){.stage{height:clamp(260px,calc(100dvh - 290px),700px)}#g8btn{left:8px;bottom:8px;padding:9px 13px;font-size:15px}}
 #g8btn{position:fixed;left:10px;bottom:10px;z-index:9998;background:#123c2b;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 16px;font:800 16px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}
 #g8panel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
 #g8panel.open{display:flex}
@@ -3891,8 +3899,8 @@ function apply(){
  save();
 }
 var lastFocus=null;
-function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");$("g8close").focus()}
-function closePanel(){$("g8panel").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");document.body.classList.add("g8-panel-open");$("g8close").focus()}
+function closePanel(){$("g8panel").classList.remove("open");document.body.classList.remove("g8-panel-open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $("g8btn").addEventListener("click",openPanel);
 $("g8close").addEventListener("click",closePanel);
 $("g8panel").addEventListener("click",function(ev){if(ev.target===this)closePanel()});
@@ -3903,8 +3911,8 @@ $("g8caps").addEventListener("click",function(){prefs.caps=!prefs.caps;apply()})
 /* pausa sensorial: tenta pausar o relógio do próprio jogo */
 var pausedByUs=null;
 function visibleBtn(re){var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){var b=bs[i];if(b.offsetParent!==null&&!b.disabled&&re.test(b.textContent))return b}return null}
-function openPause(){closePanel();var b=visibleBtn(/pausar/i);if(b){b.click();pausedByUs=true}$("g8pause").classList.add("open");$("g8resume").focus()}
-function closePause(){$("g8pause").classList.remove("open");if(pausedByUs){var b=visibleBtn(/continuar|retomar/i);if(b)b.click();pausedByUs=null}$("g8btn").focus()}
+function openPause(){closePanel();document.body.classList.add("g8-paused");$("g8pause").classList.add("open");$("g8resume").focus()}
+function closePause(){$("g8pause").classList.remove("open");document.body.classList.remove("g8-paused");$("g8btn").focus()}
 $("g8pauseBtn").addEventListener("click",openPause);
 $("g8resume").addEventListener("click",closePause);
 /* rever explicação: guarda a última devolutiva do erro, só neste aparelho */
@@ -3934,14 +3942,14 @@ document.addEventListener("keydown",function(ev){
  if($("g8panel").classList.contains("open")||$("g8pause").classList.contains("open"))return;
  var tag=(ev.target&&ev.target.tagName)||"";if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
  var idx="1234".indexOf(ev.key);if(idx<0)idx="abcd".indexOf(ev.key.toLowerCase());if(idx<0)return;
- var opts=[].filter.call(document.querySelectorAll("button.opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
+ var opts=[].filter.call(document.querySelectorAll("button.opt,button.practice-opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
  if(opts[idx]){ev.preventDefault();opts[idx].click()}
 });
 /* apagar só os dados deste jogo */
 var wipeArmed=false;
 $("g8wipe").addEventListener("click",function(){
  if(!wipeArmed){wipeArmed=true;this.textContent="⚠ Toque de novo para apagar de verdade (progresso e preferências deste jogo)";return}
- try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&/x-da-questao|xq-/i.test(kk))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
+ try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&(/x-da-questao|xq-/i.test(kk)||kk==='x-sem-relogio'||kk===KEY||kk===KEY+'-revisao'))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
  this.textContent="✔ Dados deste jogo apagados neste aparelho. Recarregue a página para começar do zero.";
 });
 function relogioState(){var off=false;try{off=localStorage.getItem("x-sem-relogio")==="1"}catch(e){}$("g8relogio").setAttribute("aria-pressed",String(!off));$("g8relogio").textContent=off?"⏱ Relógio desligado (sem pressa)":"⏱ Relógio ligado (toque para desligar)"}
