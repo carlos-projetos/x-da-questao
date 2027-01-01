@@ -510,7 +510,7 @@ function phaseName(ph){
   if(ph===50)return 'Batalha pelo Universo';
   return worldOf(ph).phases[inWorldOf(ph)-1];
 }
-function phaseTime(ph,isProblem,isBoss){
+function phaseTime(ph,isProblem,isBoss){try{if(localStorage.getItem('x-sem-relogio')==='1')return 0}catch(e){} /* relógio desligável em Calma e acesso */
   /* Relógio por mundo: tabuada nova entra folgada para aprender o truque e
      aperta 3s a cada fase dentro do mundo; o mundo seguinte começa 2s mais
      apertado que o anterior, mas sempre folgado na entrada (a tabuada do 9
@@ -525,11 +525,8 @@ function phaseTime(ph,isProblem,isBoss){
 }
 function heartsText(ph){var h=phaseHearts(ph);return h+(h===1?' coração':' corações')}
 function phaseHearts(ph){
-  /* Corações = erros permitidos na fase (fora do chefão). Fases difíceis: 1–2. */
-  if(ph>=49)return 2;
-  var table=[3,3,2,2,2,1],h=table[inWorldOf(ph)-1];
-  if(ph>36)h=Math.min(h,2);
-  return h;
+  /* Corações = erros permitidos na fase (fora do chefão). Mínimo 3 em toda fase. */
+  return 3; /* mínimo 3 corações em toda fase: errar é treinar, sem punição excessiva */
 }
 function regionHTML(ph,curOverride){
   var w=worldOf(ph),cur=curOverride||(ph>=49?7:inWorldOf(ph));
@@ -1371,11 +1368,11 @@ function updateHUD(){
   diamondsEl.parentElement.setAttribute('aria-label','Diamantes: '+state.diamonds);
   starsEl.parentElement.setAttribute('aria-label','Estrelas: '+state.stars);
   heartsEl.setAttribute('aria-label',state.phase===50
-    ?'Erros na fase final: '+state.finalErrors+' de 2'
+    ?'Erros na fase final: '+state.finalErrors+' de 3'
     :'Corações: '+state.hearts+' erros que você ainda pode cometer nesta fase');
   if(state.phase===50){
-    heartsEl.textContent='♥'.repeat(Math.max(0,2-state.finalErrors))+'♡'.repeat(Math.min(2,state.finalErrors));
-    heartsEl.title='Erros na fase final: no segundo erro, volta para a fase anterior';
+    heartsEl.textContent='♥'.repeat(Math.max(0,3-state.finalErrors))+'♡'.repeat(Math.min(3,state.finalErrors));
+    heartsEl.title='Erros na fase final: no terceiro erro, volta para a fase anterior';
   }else{
     heartsEl.textContent='♥'.repeat(Math.max(0,state.hearts))+'♡'.repeat(Math.max(0,phaseHearts(state.phase)-state.hearts));
     heartsEl.title='Corações: erros que você ainda pode cometer nesta fase';
@@ -2648,8 +2645,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
   var boss=currentBoss();
   var kicker=isBoss
     ?(isFinal
-      ?'⚔ '+(state.finalBossIdx>=8?'Chefão final: Senhor Apaga-Conta':'Chefão: '+boss.boss)+' · erros na final: '+state.finalErrors+'/2'
-      :'⚔ Batalha com '+boss.boss+' · 3 probleminhas · só 1 erro (erros: '+state.bossErrors+'/1)')
+      ?'⚔ '+(state.finalBossIdx>=8?'Chefão final: Senhor Apaga-Conta':'Chefão: '+boss.boss)+' · erros na final: '+state.finalErrors+'/3'
+      :'⚔ Batalha com '+boss.boss+' · 3 probleminhas · pode errar 2 vezes (erros: '+state.bossErrors+'/2)')
     :(isProblem?'🧩 '+step.title:'🌀 Portal de desafio');
   var title=isBoss?'Probleminha do chefão!':(isProblem?'Problema!':'Quanto é?');
   if(isBoss)say(['Você nunca vai me vencer!','A matemática vai sumir!','Isso foi só o começo!'][Math.floor(Math.random()*3)],boss.boss,true);
@@ -2738,16 +2735,30 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
     state.attempts++;state.combo=0;state.swapping=true;if(btn)btn.classList.add('wrong');
     optBtns.forEach(function(b){b.disabled=true});
     sndTry();hero.dizzy=0.8;updateHUD();
-    overlay.classList.remove('shake');void overlay.offsetWidth;if(!reduced)overlay.classList.add('shake');
+    overlay.classList.remove('shake');void overlay.offsetWidth;if(!reduced&&!document.body.classList.contains('g8-calm'))overlay.classList.add('shake');
     var heads=['Quase! Sem vergonha','Boa tentativa!','Respira, você está treinando','Errar aqui é treinar'];
     var head=(timedOut?'⏱ <b>O tempo acabou!</b> Sem vergonha':heads[Math.floor(Math.random()*heads.length)])+' — errar é treinar. 💛 ';
+    if(timedOut){
+      /* tempo esgotado não é erro: não tira coração nem conta no chefão/final */
+      say('O tempo acabou, sem vergonha! Outra pergunta do mesmo nível vem aí. 💛');
+      fb.innerHTML=head+'O relógio acabou, mas <b>você não perdeu coração</b> e isso <b>não conta como erro</b>. A pergunta troca por outra equivalente, mesma dificuldade, com outros números. Se quiser, desligue o relógio em <b>♿ Calma e acesso</b>.';
+      fb.className='feedback try show';
+      announce('O tempo acabou. Você não perdeu coração. A pergunta vai trocar por outra equivalente.');
+      state.pendingN=neighborN(step,q.other);saveGame();
+      fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi, próxima pergunta →</button>';
+      speak(plainText(fb.innerHTML));
+      var swappedT=false;
+      var goNextT=function(){if(swappedT||state.answered||!fb.isConnected)return;swappedT=true;sndPortal();showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪')};
+      document.getElementById('fbNext').onclick=goNextT;setTimeout(goNextT,7000);
+      return;
+    }
     if(isFinal){
       state.finalErrors++;updateHUD();
-      if(state.finalErrors>=2){
+      if(state.finalErrors>=3){
         say('Os chefões me empurraram para fora da arena final! Mas eu volto! 💪');
-        fb.innerHTML=head+'Esse foi o <b>segundo erro da fase final</b> — aqui só pode errar <b>2 vezes no total</b>, contando todos os chefões. Você <b>volta para a fase anterior</b> e o código salva lá. Respira, treina e enfrenta de novo!';
+        fb.innerHTML=head+'Esse foi o <b>terceiro erro da fase final</b> — aqui só pode errar <b>3 vezes no total</b>, contando todos os chefões. Você <b>volta para a fase anterior</b> e o código salva lá. Respira, treina e enfrenta de novo!';
         fb.className='feedback try show';
-        announce('Segundo erro da fase final. Você volta para a fase anterior.');
+        announce('Terceiro erro da fase final. Você volta para a fase anterior.');
         fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi →</button>';
         speak(plainText(fb.innerHTML));
         state.screen='finalRetry';state.questionActive=false;saveGame();
@@ -2756,15 +2767,15 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         return;
       }
       say('Foi meu primeiro erro na final! Agora vai! 💪');
-      fb.innerHTML=head+'Foi o <b>primeiro erro da fase final</b> ('+state.finalErrors+'/2). O portal troca por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>.'+
+      fb.innerHTML=head+'Foi um erro da fase final ('+state.finalErrors+'/3). O portal troca por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>.'+
         (state.hintUsedInPhase?'':' Se travar, você ainda tem a dica única desta fase.');
     }else if(isBoss){
       state.bossErrors++;updateHUD();
-      if(state.bossErrors>1){
+      if(state.bossErrors>2){
         say(boss.boss+' me empurrou para fora da arena! Mas eu volto! 💪');
-        fb.innerHTML=head+'Esse foi o <b>segundo erro no chefão</b> — aqui só pode errar <b>1 vez</b>. '+boss.boss+' te empurrou para fora da arena… respira, que você enfrenta de novo, do começo da batalha!';
+        fb.innerHTML=head+'Esse foi o <b>terceiro erro no chefão</b> — aqui pode errar <b>2 vezes</b>. '+boss.boss+' te empurrou para fora da arena… respira, que você enfrenta de novo, do começo da batalha!';
         fb.className='feedback try show';
-        announce('Segundo erro no chefão. Você vai enfrentar '+boss.boss+' de novo, do começo da batalha.');
+        announce('Terceiro erro no chefão. Você vai enfrentar '+boss.boss+' de novo, do começo da batalha.');
         fb.innerHTML+=' <button class="btn btn-primary" id="fbNext" type="button">Entendi →</button>';
         speak(plainText(fb.innerHTML));
         state.screen='bossRetry';state.questionActive=false;saveGame();
@@ -2772,8 +2783,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         document.getElementById('fbNext').onclick=goB;setTimeout(goB,6000);
         return;
       }
-      say('Foi meu único erro aqui — agora vai! 💪');
-      fb.innerHTML=head+'Foi o <b>único erro permitido no chefão</b>. O portal vai trocar por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>. Respira…'+
+      say('Ainda tenho chance aqui — agora vai! 💪');
+      fb.innerHTML=head+'Foi um erro no chefão — ainda pode errar mais uma vez aqui. O portal vai trocar por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>. Respira…'+
         (state.hintUsedInPhase?'':' Se travar, você ainda tem a dica única desta fase.');
     }else{
       state.hearts=Math.max(0,state.hearts-1);updateHUD();
@@ -2988,10 +2999,10 @@ function missionText(ph){
   var w=worldOf(ph);
   if(ph===1)return 'O Eco Dobrado está tirando a matemática da vida! As páginas dos livros ficaram sem numeração, as receitas sem as quantidades dos ingredientes, e os remédios sem o número certo da medida. Ele dominou a região da Ponte e dobra tudo o que vê, repetindo tudo duas vezes. Você é o X: corra pela ponte, resgate um companheiro, resolva a tabuada do 2 e encurrale o Eco, libertando a região parte por parte, em seis fases!';
   if(ph===49)return 'Penúltima fase: a Fuga da Gaiola! Você capturou os oito chefões, um em cada mundo. Mas a gaiola está tremendo… Eles vão escapar e se unir para destruir o universo e acabar com o X da Questão! Revise as tabuadas, prepare sua equipe e corra para a arena final!';
-  if(ph===50)return 'Fase final: a Batalha pelo Universo! Os oito chefões escaparam da gaiola e se uniram contra o universo e contra o X da Questão. Cada um ataca com três probleminhas, um pouco mais difíceis de entender. Depois vem o Senhor Apaga-Conta, o chefão final, com dez probleminhas. Na fase inteira, só pode errar duas vezes no total. Vença e devolva o X à Matemática, no Reino do Mundo Abstrato!';
+  if(ph===50)return 'Fase final: a Batalha pelo Universo! Os oito chefões escaparam da gaiola e se uniram contra o universo e contra o X da Questão. Cada um ataca com três probleminhas, um pouco mais difíceis de entender. Depois vem o Senhor Apaga-Conta, o chefão final, com dez probleminhas. Na fase inteira, pode errar três vezes no total. Vença e devolva o X à Matemática, no Reino do Mundo Abstrato!';
   var iw=inWorldOf(ph);
   if(iw===1)return 'Novo mundo: '+w.place+'! '+w.boss+' dominou a '+w.region+': '+w.boss+' '+w.trait+'. A matemática está sumindo da vida por aqui: páginas sem numeração, receitas sem quantidades, remédios sem o número certo da medida. Você é o X: aprenda a tabuada do '+w.base+', resgate um companheiro e encurrale '+w.boss+' em seis fases, libertando a região parte por parte!';
-  return 'Fase '+ph+', '+phaseName(ph)+'! Você já libertou '+(iw-1)+' de 6 partes da '+w.region+' e '+w.boss+' recuou para cá, sem saída. Você tem '+heartsText(ph)+', uma dica nesta fase, e no chefão são três probleminhas com só um erro permitido. Corra e encurrale o chefão mais um pedaço!';
+  return 'Fase '+ph+', '+phaseName(ph)+'! Você já libertou '+(iw-1)+' de 6 partes da '+w.region+' e '+w.boss+' recuou para cá, sem saída. Você tem '+heartsText(ph)+', uma dica nesta fase, e no chefão são três probleminhas e pode errar duas vezes. Corra e encurrale o chefão mais um pedaço!';
 }
 function showIntro(){
   state.step=0;state.hintUsedInPhase=false;state.started=false;state.bossErrors=0;
@@ -3004,8 +3015,8 @@ function showIntro(){
   var rules=ph===49
     ?'<p class="lead">❤️ Você tem <b>'+heartsText(ph)+'</b> nesta fase: cada erro perde 1 coração — zerou, recomeça <b>esta</b> fase. Aqui <b>não tem batalha de chefão</b>: é revisão e preparação. ⏱ Relógio de revisão: <b>25 segundos</b> por pergunta e <b>45 segundos</b> nos probleminhas (tempo de leitura). 💡 <b>Uma dica só</b> por fase. Errou, a pergunta troca por outra equivalente, com outros números.</p>'
     :ph===50
-    ?'<p class="lead">🌌 Na fase final inteira são <b>só 2 erros no total</b>, contando todos os chefões — no segundo erro, você <b>volta para a fase anterior</b> e o código salva lá, nunca dentro da final. 💡 <b>Uma dica só</b> na fase. Errou, o probleminha troca por outro equivalente, com outros números. ⏱ <b>50 segundos</b> por probleminha, com tempo de leitura.</p>'
-    :'<p class="lead">❤️ Você tem <b>'+hearts+(hearts===1?' coração':' corações')+'</b> nesta fase: '+(hearts===1?'<b>nenhum erro</b> fora do chefão — errou, recomeça <b>esta</b> fase':'cada erro fora do chefão perde 1 coração — zerou, recomeça <b>esta</b> fase')+'. No chefão são <b>3 probleminhas e só 1 erro</b> permitido. 💡 <b>Uma dica só</b> por fase. Errou, a pergunta troca por outra equivalente, com outros números.</p>';
+    ?'<p class="lead">🌌 Na fase final inteira são <b>3 erros no total</b>, contando todos os chefões — no terceiro erro, você <b>volta para a fase anterior</b> e o código salva lá, nunca dentro da final. 💡 <b>Uma dica só</b> na fase. Errou, o probleminha troca por outro equivalente, com outros números. ⏱ <b>50 segundos</b> por probleminha, com tempo de leitura.</p>'
+    :'<p class="lead">❤️ Você tem <b>'+hearts+(hearts===1?' coração':' corações')+'</b> nesta fase: '+'cada erro fora do chefão perde 1 coração — zerou, recomeça <b>esta</b> fase, sem perder moedas nem companheiro'+'. No chefão são <b>3 probleminhas e 2 erros</b> permitidos. 💡 <b>Uma dica só</b> por fase. Errou, a pergunta troca por outra equivalente, com outros números.</p>';
   var lead,bubbleLine,kicker;
   if(ph===1){
     bubbleLine='O Eco quer tirar a matemática da vida! 💪';
@@ -3198,7 +3209,7 @@ function showTrick(){
    '<p class="lead">📜 <b>Carta da tabuada do '+base+'</b> — complete de cabeça, sem respostas prontas: o truque monta cada uma.</p>'+
    '<div class="table-grid">'+table+'</div>'+
    practiceHTML(tp.practice[0],tp.practice[1])+
-   '<p class="lead" style="text-align:center">⚠ Você tem <b>uma dica só nesta fase</b> e <b>'+heartsText(ph)+'</b>. No chefão: <b>3 probleminhas, só 1 erro</b>. Guarde a dica para quando travar de verdade!</p>'+
+   '<p class="lead" style="text-align:center">⚠ Você tem <b>uma dica só nesta fase</b> e <b>'+heartsText(ph)+'</b>. No chefão: <b>3 probleminhas, 2 erros</b>. Guarde a dica para quando travar de verdade!</p>'+
    '<button class="btn btn-ghost" id="trickListen" type="button" style="margin-bottom:10px">🔊 Ouvir a carta do truque</button>'+
    '<button class="btn btn-primary sticky-cta" id="trickGo">Entendi! Correr →</button>');
   wirePractice(tp.practice[0],tp.practice[1]);
@@ -3206,7 +3217,7 @@ function showTrick(){
     return 'Carta do truque da tabuada do '+base+'. Exemplo: '+plainText(w.trick(exN))+
       ' '+base+' vezes '+exN+' são '+base+' grupos de '+exN+' bloquinhos, como no desenho. '+
       'Prática sem pressa: '+tp.practice[0]+' vezes '+tp.practice[1]+' são '+tp.practice[0]+' grupos de '+tp.practice[1]+' bloquinhos. '+
-      'Você tem uma dica só nesta fase e '+heartsText(ph)+'. No chefão: três probleminhas, só um erro permitido.';
+      'Você tem uma dica só nesta fase e '+heartsText(ph)+'. No chefão: três probleminhas, dois erros permitidos.';
   },'🔊 Ouvir a carta do truque');
   document.getElementById('trickGo').onclick=function(){sndGood();hero.celebrate=0.8;completeStepAndAdvance()};
   saveGame();
@@ -3335,8 +3346,8 @@ function showBossIntro(step){
   var iw=inWorldOf(ph);
   var speech=isFinal
     ?(finalForm
-      ?'Eu sou o Senhor Apaga-Conta, o chefão final! Escapei da gaiola, uni todos os chefões e vou apagar o universo e o X da Questão! Acerte dez probleminhas para me vencer. Mas lembre: na fase inteira, só pode errar duas vezes!'
-      :'Escapei da gaiola! Eu sou '+boss.boss+' e me uni aos outros chefões para destruir o universo e acabar com o X da Questão! Acerte três probleminhas da tabuada do '+boss.base+', um pouco mais difíceis de entender. Na fase inteira, só pode errar duas vezes!')
+      ?'Eu sou o Senhor Apaga-Conta, o chefão final! Escapei da gaiola, uni todos os chefões e vou apagar o universo e o X da Questão! Acerte dez probleminhas para me vencer. Mas lembre: na fase inteira, pode errar três vezes!'
+      :'Escapei da gaiola! Eu sou '+boss.boss+' e me uni aos outros chefões para destruir o universo e acabar com o X da Questão! Acerte três probleminhas da tabuada do '+boss.base+', um pouco mais difíceis de entender. Na fase inteira, pode errar três vezes!')
     :(iw>=6?'Meu último refúgio! Eu sou '+boss.boss+'! ':'Você me encurralou até aqui! Eu sou '+boss.boss+'! ')+
       'Estou tirando a matemática da vida: eu '+boss.traitEu+'. Acerte três probleminhas para me vencer. Mas atenção: aqui você só pode errar uma vez!';
   say(isFinal?'Escapei da gaiola! Ninguém apaga… digo, eu apago tudo!':(iw>=6?'Meu último refúgio! Ninguém me captura!':'Você me encurralou até aqui… mas eu não desisto!'),boss.boss,true);
@@ -3348,7 +3359,7 @@ function showBossIntro(step){
    '<p class="lead" aria-label="Legenda completa da fala do chefão">📝 <b>Legenda:</b> “'+speech+'”</p>'+
    '<p class="lead">Ataca só com <b>probleminhas curtos</b> da tabuada em contexto — nada de conta seca! Acerte <b>'+state.bossMax+' probleminhas</b> para '+
      (isFinal?'vencer este chefão e seguir na batalha final':iw>=6?'vencer e <b>capturar '+boss.boss+' na gaiola</b>'+(state.maxPhase<=ph?', ganhando <b>💎 1 diamante</b>':' (o 💎 diamante desta captura você já pegou)'):'encurralar '+boss.boss+' e libertar mais um pedaço da região')+'. '+
-     (isFinal?'<b>Só pode errar 2 vezes na fase final inteira</b> — já foram '+state.finalErrors+'. No segundo erro, volta para a fase anterior.':'<b>Só pode errar 1 vez</b> nesta batalha: errou a segunda, volta a enfrentar o chefão do começo.')+
+     (isFinal?'<b>Pode errar 3 vezes na fase final inteira</b> — já foram '+state.finalErrors+'. No terceiro erro, volta para a fase anterior.':'<b>Pode errar 2 vezes</b> nesta batalha: errou a terceira, volta a enfrentar o chefão do começo.')+
      ' Se errar, troca por outro probleminha equivalente, com outros números. '+
      (state.companion?COMPANIONS[state.companion].name+' está do seu lado!':'Você está sozinho, mas sabe o truque!')+'</p>'+
    '<div class="btn-row3 sticky-row">'+
@@ -3369,7 +3380,7 @@ function showEscape(){
    '<div class="kicker">🔓 Penúltima fase · A fuga</div><h2>A gaiola se abriu!</h2>'+
    '<p class="lead">💥 <b>CRAC!</b> A gaiola se abriu! Os <b>8 chefões escaparam</b>, se libertaram e <b>se uniram</b> para <b>destruir o universo e acabar com o X da Questão</b>:</p>'+
    '<p class="lead" style="text-align:center"><b>👁 Eco Dobrado · 🌿 Dona Trinca · 🤖 Robô Quatro Olhos · 🏴‍☠️ Capitão Cinco Dedos<br>💎 Rainha Seis Lados · 🐉 Dragão Sete Chamas · 🦾 General Oito Braços · 🧽 Senhor Apaga-Conta</b></p>'+
-   '<p class="lead">Na <b>fase final</b>, cada chefão ataca com <b>3 probleminhas</b> da sua tabuada, um pouco mais difíceis de entender, e o <b>chefão final com 10</b>. Na fase inteira, <b>só pode errar 2 vezes</b> — no segundo erro, volta para esta fase. O código salva aqui, nunca dentro da final.</p>'+
+   '<p class="lead">Na <b>fase final</b>, cada chefão ataca com <b>3 probleminhas</b> da sua tabuada, um pouco mais difíceis de entender, e o <b>chefão final com 10</b>. Na fase inteira, <b>pode errar 3 vezes</b> — no terceiro erro, volta para esta fase. O código salva aqui, nunca dentro da final.</p>'+
    '<p class="lead" aria-label="Legenda completa do que aconteceu">📝 <b>Legenda:</b> '+speech+'</p>'+
    '<div class="btn-row sticky-row">'+
      '<button class="btn btn-ghost" id="escapeListen">🔊 Ouvir o que aconteceu</button>'+
@@ -3387,7 +3398,7 @@ function showFinalIntro(){
   showOverlay(
    '<div class="kicker">🌌 Fase final · Batalha pelo Universo</div><h2>A união dos chefões</h2>'+
    '<p class="lead">Os <b>8 chefões escaparam da gaiola</b> e se uniram para <b>destruir o universo e acabar com o X da Questão</b>. Eles vêm um de cada vez, cada um com <b>3 probleminhas</b> da sua tabuada, um pouco mais difíceis de entender. No fim, o <b>Senhor Apaga-Conta</b>, chefão final, com <b>10 probleminhas</b> mistos.</p>'+
-   '<p class="lead">⚠ Na fase inteira, <b>só pode errar 2 vezes no total</b> — no segundo erro, você <b>volta para a fase anterior</b>. 💡 Uma dica só na fase. '+
+   '<p class="lead">⚠ Na fase inteira, <b>só pode errar 2 vezes no total</b> — no terceiro erro, você <b>volta para a fase anterior</b>. 💡 Uma dica só na fase. '+
      (state.companion?'<b>'+COMPANIONS[state.companion].name+'</b> está ao seu lado — troque agora se quiser.':'Você está sozinho! Abra a equipe e escolha um companheiro.')+'</p>'+
    '<div class="btn-row sticky-row">'+
      '<button class="btn btn-ghost" id="finalTeam">🐾 Equipe</button>'+
@@ -3470,7 +3481,7 @@ function showBossRetry(fromRestore){
   say('De volta à arena! Desta vez, só um erro — e eu não erro! ⚔');
   showOverlay(
    '<div class="kicker">⚔ Nova tentativa no chefão</div><h2>Enfrentar '+boss.boss+' de novo</h2>'+
-   '<p class="lead">O chefão recuperou a energia, mas você já conhece os truques: <b>3 probleminhas, só 1 erro</b>. '+(state.hintUsedInPhase?'A dica desta fase já foi usada.':'Você ainda tem a <b>dica única</b> desta fase.')+' Respira e vai!</p>'+
+   '<p class="lead">O chefão recuperou a energia, mas você já conhece os truques: <b>3 probleminhas, pode errar 2 vezes</b>. '+(state.hintUsedInPhase?'A dica desta fase já foi usada.':'Você ainda tem a <b>dica única</b> desta fase.')+' Respira e vai!</p>'+
    '<button class="btn btn-primary" id="retryBossBtn">⚔ Voltar para a arena</button>');
   document.getElementById('retryBossBtn').onclick=function(){sndVillain();showBossIntro(STEPS[state.step])};
   announce('Nova tentativa contra '+boss.boss+': três probleminhas, só um erro.');
@@ -3527,7 +3538,7 @@ function showVictory(){
     story='🌌 <b>Você venceu todos os chefões!</b> O <b>X foi recuperado e devolvido à Matemática</b>, no <b>Reino do Mundo Abstrato</b> — e voltou fazendo conta: <b>“7 × 8 = 56!”</b> 🎉 As páginas dos livros têm numeração, as receitas têm as quantidades, cada remédio tem o número certo da medida e a matemática voltou para a vida. <b>Ninguém apaga o X!</b>'+(comp2?' E <b>'+comp2.name+'</b> continua livre ao seu lado.':'');
     journey='<p class="lead" style="margin:0">🏆 <b>Conquista: Guardião do universo!</b> '+(diamondGain?'Você ganhou <b>💎 +3 diamantes</b>.':'Os <b>💎 +3 diamantes</b> desta conquista você já tinha pegado da primeira vez.')+' Mostre para um adulto uma conta de cada tabuada e explique o truque — quem ensina, aprende duas vezes!</p>';
   }else if(ph===49){
-    story='🔓 A revisão está feita e a equipe está pronta'+(comp2?', com <b>'+comp2.name+'</b> ao seu lado':'')+'. Os chefões escaparam da gaiola e se uniram — agora é a <b>fase final</b>: cada um com <b>3 probleminhas</b>, o chefão final com <b>10</b>, e <b>só 2 erros no total</b>. '+(diamondGain?'Você ganhou <b>💎 +1 diamante</b> pela preparação!':'O <b>💎 diamante</b> da preparação você já tinha pegado.');
+    story='🔓 A revisão está feita e a equipe está pronta'+(comp2?', com <b>'+comp2.name+'</b> ao seu lado':'')+'. Os chefões escaparam da gaiola e se uniram — agora é a <b>fase final</b>: cada um com <b>3 probleminhas</b>, o chefão final com <b>10</b>, e <b>3 erros no total</b>. '+(diamondGain?'Você ganhou <b>💎 +1 diamante</b> pela preparação!':'O <b>💎 diamante</b> da preparação você já tinha pegado.');
     journey='<p class="lead" style="margin:0">💾 O código abaixo salva <b>na Fase 50</b>? Não: ele salva <b>aqui, na fase anterior à final</b> — assim, se perder a final, você volta para cá. Copie no caderno!</p>';
     code=encodeCode(saveSnapshot(49));
   }else if(iw===6){
@@ -3793,5 +3804,152 @@ function restoreSavedGame(d){
 })();
 })();
 </script>
+
+<!-- Calma e acesso: acessibilidade real, sem prometer Libras. Autor: Carlos Eduardo Azevedo Rodrigues. -->
+<style id="g8css">
+:focus-visible{outline:4px solid #005fcc!important;outline-offset:3px!important}
+button{min-height:44px}
+body.g8-calm *,body.g8-calm *::before,body.g8-calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.g8-calm{filter:saturate(.75)}
+body.g8-contrast{background:#000!important;color:#fff!important}
+body.g8-contrast :is(div,section,article,main,header,footer,nav,p,span,li,h1,h2,h3,h4,label,small){background-color:transparent!important;color:#fff!important;text-shadow:none!important}
+body.g8-contrast :is(button,a,input,select,textarea){background:#000!important;color:#ffff00!important;border:3px solid #ffff00!important;text-shadow:none!important}
+body.g8-contrast button:disabled{color:#bbb!important;border-color:#bbb!important}
+#g8btn{position:fixed;left:10px;bottom:10px;z-index:9998;background:#123c2b;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 16px;font:800 16px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}
+#g8panel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
+#g8panel.open{display:flex}
+#g8card{background:#fff;color:#14213d;max-width:640px;width:100%;border-radius:20px;padding:20px;font:400 17px/1.55 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#g8card h2{margin:0 0 6px;font-size:26px}
+#g8card h3{margin:18px 0 6px;font-size:19px}
+#g8card .g8grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:520px){#g8card .g8grid{grid-template-columns:1fr}}
+#g8card button{background:#eef4ff;color:#14213d;border:3px solid #33507e;border-radius:14px;padding:12px;font:800 16px system-ui,sans-serif;cursor:pointer;text-align:left}
+#g8card button[aria-pressed="true"]{background:#123c2b;color:#fff;border-color:#123c2b}
+#g8card .g8note{background:#fff7d6;border:2px solid #a67c00;border-radius:14px;padding:12px}
+#g8card .g8review{background:#eef7ee;border:2px solid #2e7d32;border-radius:14px;padding:12px;white-space:pre-wrap}
+#g8pause{position:fixed;inset:0;z-index:10000;background:#10231b;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font:400 20px/1.6 system-ui,sans-serif}
+#g8pause.open{display:flex}
+#g8pause .g8breath{width:120px;height:120px;border-radius:50%;background:#7fd1a8;margin:18px auto}
+#g8pause button{background:#fff;color:#10231b;border:0;border-radius:999px;padding:14px 26px;font:800 18px system-ui,sans-serif;cursor:pointer}
+#g8cap{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:9997;max-width:min(92vw,680px);background:rgba(0,0,0,.88);color:#fff;border-radius:12px;padding:10px 16px;font:700 18px/1.4 system-ui,sans-serif;text-align:center;display:none;pointer-events:none}
+#g8cap.on{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<button id="g8btn" type="button" aria-haspopup="dialog">♿ Calma e acesso</button>
+<div id="g8cap" role="status" aria-live="polite"></div>
+<div id="g8panel" role="dialog" aria-modal="true" aria-labelledby="g8title">
+ <div id="g8card">
+  <h2 id="g8title">Calma e acesso</h2>
+  <p>X da Questão — tabuada 2 a 9 (criação 2022, reestruturação 2026) · idealização e autoria de <b>Carlos Eduardo Azevedo Rodrigues</b>. Grátis, sem cadastro.</p>
+  <div class="g8grid">
+   <button type="button" id="g8font">🔎 Letra maior: <span id="g8fontState"></span></button>
+   <button type="button" id="g8contrast" aria-pressed="false">◐ Alto contraste</button>
+   <button type="button" id="g8calm" aria-pressed="false">🌿 Calmo: menos movimento e cor</button>
+   <button type="button" id="g8caps" aria-pressed="false">💬 Legenda grande das falas</button>
+   <button type="button" id="g8relogio" aria-pressed="false">⏱ Relógio das perguntas</button>
+   <button type="button" id="g8pauseBtn">⏸ Pausa sensorial (respirar)</button>
+   <button type="button" id="g8reviewBtn">↩ Rever a última explicação</button>
+  </div>
+  <div class="g8review" id="g8review" hidden></div>
+  <h3>Teclado</h3>
+  <p><b>Tab</b> anda pelos botões, <b>Enter</b> ou <b>Espaço</b> escolhe. Nas perguntas, <b>1, 2, 3, 4</b> (ou <b>A, B, C, D</b>) escolhem a alternativa. <b>Esc</b> fecha esta janela e a pausa.</p>
+  <h3>Libras, sem promessa falsa</h3>
+  <p class="g8note">O avatar de Libras parado <b>não é tradução</b> e não conta como acessibilidade em Libras. A janela de Libras só entra com <b>intérprete humano</b> validando as instruções — isso está <b>pendente</b>. Enquanto isso, valem legenda, letra maior, contraste, teclado, pausa e som opcional.</p>
+  <h3>Objetivo e o que observar</h3>
+  <p>Objetivo: entender a tabuada como grupos (2×3 = 2 grupos de 3), usar o truque de cada tabuada, a comutativa e resolver probleminhas. Fluência vem depois da compreensão, não antes.</p>
+  <p>O que observar e registrar: estratégia ou chute, erro repetido na mesma tabuada, uso da dica única e leitura do probleminha. O relatório do professor e a caixinha de avaliação fecham o registro da turma, sem nome por padrão. Corações: no mínimo 3 por fase; o relógio pode ser desligado abaixo e, se o tempo acabar, ninguém perde coração — a pergunta troca por outra equivalente.</p>
+  <p><b>Limite honesto:</b> este jogo ainda não tem prova de eficácia nem validação externa assinada. A validação com crianças, professor e intérprete de Libras está pendente; o relatório e a caixinha de avaliação servem para registrar a observação, não para declarar resultado.</p>
+  <h3>Privacidade</h3>
+  <p>Sem cadastro e sem envio de dados: o progresso e estas preferências ficam <b>só neste aparelho</b> (armazenamento do navegador). Não digite nome completo da criança no código nem no relatório. Ponto de parada: guarde o código do jogo e termine por hoje sem perder o caminho.</p>
+  <div class="g8grid">
+   <button type="button" id="g8wipe">🗑 Apagar os dados deste jogo neste aparelho</button>
+   <button type="button" id="g8close">Fechar e voltar ao jogo</button>
+  </div>
+ </div>
+</div>
+<div id="g8pause" role="dialog" aria-modal="true" aria-label="Pausa sensorial">
+ <div><div class="g8breath" aria-hidden="true"></div>
+ <p><b>Pausa.</b> Respire com calma.<br>O jogo espera você — sem perder nada.</p>
+ <button type="button" id="g8resume">Voltar quando eu quiser</button></div>
+</div>
+<script>
+(function(){
+"use strict";
+var SLUG="x",KEY="g8-"+SLUG,prefs={font:0,contrast:false,calm:false,caps:false};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"{}");for(var k in prefs)if(k in saved)prefs[k]=saved[k]}catch(e){}
+var $=function(id){return document.getElementById(id)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
+function apply(){
+ document.documentElement.style.fontSize=["100%","112.5%","125%"][prefs.font];
+ document.body.classList.toggle("g8-contrast",!!prefs.contrast);
+ document.body.classList.toggle("g8-calm",!!prefs.calm);
+ $("g8fontState").textContent=["normal","grande","bem grande"][prefs.font];
+ $("g8contrast").setAttribute("aria-pressed",String(!!prefs.contrast));
+ $("g8calm").setAttribute("aria-pressed",String(!!prefs.calm));
+ $("g8caps").setAttribute("aria-pressed",String(!!prefs.caps));
+ $("g8cap").classList.toggle("on",!!prefs.caps&&!!$("g8cap").textContent);
+ save();
+}
+var lastFocus=null;
+function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");$("g8close").focus()}
+function closePanel(){$("g8panel").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$("g8btn").addEventListener("click",openPanel);
+$("g8close").addEventListener("click",closePanel);
+$("g8panel").addEventListener("click",function(ev){if(ev.target===this)closePanel()});
+$("g8font").addEventListener("click",function(){prefs.font=(prefs.font+1)%3;apply()});
+$("g8contrast").addEventListener("click",function(){prefs.contrast=!prefs.contrast;apply()});
+$("g8calm").addEventListener("click",function(){prefs.calm=!prefs.calm;apply()});
+$("g8caps").addEventListener("click",function(){prefs.caps=!prefs.caps;apply()});
+/* pausa sensorial: tenta pausar o relógio do próprio jogo */
+var pausedByUs=null;
+function visibleBtn(re){var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){var b=bs[i];if(b.offsetParent!==null&&!b.disabled&&re.test(b.textContent))return b}return null}
+function openPause(){closePanel();var b=visibleBtn(/pausar/i);if(b){b.click();pausedByUs=true}$("g8pause").classList.add("open");$("g8resume").focus()}
+function closePause(){$("g8pause").classList.remove("open");if(pausedByUs){var b=visibleBtn(/continuar|retomar/i);if(b)b.click();pausedByUs=null}$("g8btn").focus()}
+$("g8pauseBtn").addEventListener("click",openPause);
+$("g8resume").addEventListener("click",closePause);
+/* rever explicação: guarda a última devolutiva do erro, só neste aparelho */
+$("g8reviewBtn").addEventListener("click",function(){
+ var box=$("g8review"),txt="";
+ try{txt=localStorage.getItem(KEY+"-revisao")||""}catch(e){}
+ box.hidden=false;
+ box.textContent=txt?("Última explicação do jogo:\n"+txt+"\n\nRevisão: explique com suas palavras para um colega ou para o professor. Errar de novo não tira nada de você."):"Ainda não há explicação guardada. Quando errar, a explicação do jogo fica guardada aqui para rever com calma.";
+});
+var capTimer=null;
+function noteText(t){
+ t=(t||"").replace(/\s+/g," ").trim();if(t.length<4||t.length>320)return;
+ if(/quase|errar|errado|tempo acabou|ainda não|boa tentativa|respira/i.test(t)){try{localStorage.setItem(KEY+"-revisao",t)}catch(e){}}
+ if(prefs.caps){var cap=$("g8cap");cap.textContent=t;cap.classList.add("on");clearTimeout(capTimer);capTimer=setTimeout(function(){cap.classList.remove("on")},7000)}
+}
+try{
+ var mo=new MutationObserver(function(muts){
+  for(var i=0;i<muts.length;i++){var n=muts[i].target;var el=n.nodeType===1?n:n.parentElement;if(!el||el.closest("#g8panel,#g8pause,#g8cap"))continue;
+   var hit=el.closest&&el.closest(".bubble,.legenda,.feedback,[aria-live]");
+   if(hit)noteText(hit.textContent)}
+ });
+ mo.observe(document.body,{subtree:true,childList:true,characterData:true});
+}catch(e){}
+/* teclado nas alternativas */
+document.addEventListener("keydown",function(ev){
+ if(ev.key==="Escape"){if($("g8pause").classList.contains("open"))closePause();else if($("g8panel").classList.contains("open"))closePanel();return}
+ if($("g8panel").classList.contains("open")||$("g8pause").classList.contains("open"))return;
+ var tag=(ev.target&&ev.target.tagName)||"";if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
+ var idx="1234".indexOf(ev.key);if(idx<0)idx="abcd".indexOf(ev.key.toLowerCase());if(idx<0)return;
+ var opts=[].filter.call(document.querySelectorAll("button.opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
+ if(opts[idx]){ev.preventDefault();opts[idx].click()}
+});
+/* apagar só os dados deste jogo */
+var wipeArmed=false;
+$("g8wipe").addEventListener("click",function(){
+ if(!wipeArmed){wipeArmed=true;this.textContent="⚠ Toque de novo para apagar de verdade (progresso e preferências deste jogo)";return}
+ try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&/x-da-questao|xq-/i.test(kk))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
+ this.textContent="✔ Dados deste jogo apagados neste aparelho. Recarregue a página para começar do zero.";
+});
+function relogioState(){var off=false;try{off=localStorage.getItem("x-sem-relogio")==="1"}catch(e){}$("g8relogio").setAttribute("aria-pressed",String(!off));$("g8relogio").textContent=off?"⏱ Relógio desligado (sem pressa)":"⏱ Relógio ligado (toque para desligar)"}
+$("g8relogio").addEventListener("click",function(){var off=false;try{off=localStorage.getItem("x-sem-relogio")==="1";localStorage.setItem("x-sem-relogio",off?"0":"1")}catch(e){}relogioState()});
+relogioState();
+apply();
+})();
+</script>
+
 </body>
 </html>
