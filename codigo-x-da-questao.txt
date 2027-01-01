@@ -353,6 +353,7 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
     <span class="pill" aria-label="Estrelas"><span class="star-ic" aria-hidden="true">★</span><span id="stars">0</span></span>
     <span class="pill hearts" id="hearts" aria-label="Corações: erros que você ainda pode cometer nesta fase">♥♥♥</span>
     <span class="pill combo" id="combo">🔥 Combo ×2</span>
+    <button class="icon-btn" id="homeBtn" type="button" title="Página inicial: continuar de onde parou ou começar do zero">🏠 Início</button>
     <button class="icon-btn" id="mapBtn" title="Mapa das 50 fases">🗺 Mapa</button>
     <button class="icon-btn" id="teamBtn" title="Companheiros resgatados">🐾 Equipe</button>
     <button class="icon-btn" id="shopBtn" title="Lojinha visual">🛍 Loja</button>
@@ -405,7 +406,7 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
       <p><b>Quem fez:</b> <b>Carlos Eduardo Azevedo Rodrigues</b>, tecnólogo em <b>Gestão da Tecnologia da Informação (UNIFRAN, 2017)</b>, com experiência no <b>PIBID/UEMS</b>, no <b>blog do professor Warley (português)</b> e em <b>reforço de matemática com diagnóstico (Khan)</b>. <b>Não é pedagogo</b>: o X da Questão é uma <b>ferramenta complementar</b> de prática — não substitui a escola, o professor, os métodos de ensino nem a avaliação do professor.</p>
       <p><b>Histórico do jogo:</b> criado em <b>2022</b>, com <b>atualização e reestruturação em 2026</b> — revisão profissional de pedagogia e de educação e tecnologia, mantendo o X como ferramenta complementar de prática.</p>
       <p><b>🍎 Dica pro professor — aula de 40 minutos:</b> uma turma que já conhece o jogo avança de <b>8 a 12 fases</b> jogando direto. Turma começando? Faça <b>1 mundo (6 fases) com calma</b>: jogar, conversar sobre o truque e fechar anotando o código. Sem pressa e sem expor ninguém: errar troca a pergunta por outra equivalente, com outros números.</p>
-      <p><b>💾 Salvar sem cadastro:</b> se fechar sem querer — ou o celular fechar a página por bateria ou memória —, ao reabrir <b>neste mesmo aparelho</b> o jogo volta <b>na mesma pergunta</b>, com corações, dica e tempo guardados (vale por <b>12 horas</b>). Para continuar <b>outro dia ou em outro aparelho</b>, use o <b>código curto</b>: ao passar de fase o jogo mostra um código curtinho, o aluno copia na folhinha do caderno — <b>não precisa imprimir nada</b> — e na aula seguinte digita o código e continua, com moedas, diamantes, companheiros e mapa destravado. Se a escola quiser, o professor pode guardar os códigos da turma numa planilha.</p>
+      <p><b>💾 Salvar sem cadastro:</b> se fechar sem querer — ou o celular fechar a página por bateria ou memória —, ao reabrir <b>neste mesmo aparelho</b> o jogo abre na <b>página inicial</b>: toque em <b>Continuar de onde parei</b> para voltar <b>na mesma pergunta</b>, com corações, dica e tempo guardados (vale por <b>12 horas</b>), ou em <b>Começar do zero</b> para apagar e voltar à Fase 1. Nada começa sozinho. Para continuar <b>outro dia ou em outro aparelho</b>, use o <b>código curto</b>: ao passar de fase o jogo mostra um código curtinho, o aluno copia na folhinha do caderno — <b>não precisa imprimir nada</b> — e na aula seguinte digita o código e continua, com moedas, diamantes, companheiros e mapa destravado. Se a escola quiser, o professor pode guardar os códigos da turma numa planilha.</p>
       <p><b>Computador compartilhado:</b> ao trocar de aluno, toque em <b>Começar do zero</b> na tela inicial (ou em <b>Sobre / quem fez → Apagar o salvamento deste aparelho</b>) ou digite o código de quem vai jogar — assim ninguém cai na partida do colega.</p>
       <div class="notebook" aria-label="Modelo para copiar no caderno">
         <span id="notebookDate">Data de hoje</span><br>
@@ -1207,7 +1208,7 @@ function resetWorld(){
    12 horas e o jogo reabre na mesma pergunta, com corações, dica, tempo e
    moedas. Sem cadastro e sem dado pessoal: é só o estado do jogo. Para outro
    dia ou outro aparelho, continua valendo o código curto do caderno. */
-var SAVE_KEY='x-da-questao-save-v1',SAVE_TTL=12*60*60*1000,saveSuppressed=true;
+var SAVE_KEY='x-da-questao-save-v1',SAVE_TTL=12*60*60*1000,saveSuppressed=true,homeSaved=null;
 function saveGame(){
   if(saveSuppressed||typeof state==='undefined'||!state||!state.phase)return;
   try{
@@ -2172,7 +2173,7 @@ function showProfessor(){
     '<h2>Reforço e recuperação, sem expor</h2>'+
     '<p class="lead">Para quem está com dificuldade, o jogo ajuda <b>sem marcar o aluno</b>: a Fase 1 não tem relógio, cada fase tem <b>uma dica</b> que não entrega a resposta, e errar troca a pergunta por outra equivalente com outros números. Sugestão: pelo <b>mapa</b>, volte o aluno ao mundo da tabuada que ele precisa reforçar (fases já destravadas podem ser rejogadas) e deixe a turma toda no mesmo combinado — ninguém precisa saber quem está em reforço. O registro é só o código no caderno de cada um.</p>'+
     '<h2>Computador compartilhado</h2>'+
-     '<p class="lead">Se forem <b>dois alunos por computador</b>, combinem o revezamento: um joga uma fase, o outro observa e confere o truque em voz baixa; na fase seguinte, trocam. Cada um anota <b>o seu próprio código</b> no caderno — ao trocar o jogador, digite o código de quem vai jogar para carregar o progresso dele. Sem cadastro e sem senha: o código é a “chave” de cada aluno. <b>Atenção:</b> o jogo também guarda a partida <b>no aparelho por 12 horas</b> (para fechar e reabrir sem perder a pergunta); ao trocar de aluno, toque em <b>Começar do zero</b> na tela inicial (ou em <b>Sobre / quem fez → Apagar o salvamento deste aparelho</b>) ou digite o código de quem vai jogar, para ninguém cair na partida do colega.</p>'+
+     '<p class="lead">Se forem <b>dois alunos por computador</b>, combinem o revezamento: um joga uma fase, o outro observa e confere o truque em voz baixa; na fase seguinte, trocam. Cada um anota <b>o seu próprio código</b> no caderno — ao trocar o jogador, digite o código de quem vai jogar para carregar o progresso dele. Sem cadastro e sem senha: o código é a “chave” de cada aluno. <b>Atenção:</b> o jogo também guarda a partida <b>no aparelho por 12 horas</b> (ao reabrir, cai na página inicial: Continuar volta à mesma pergunta, Começar do zero apaga); ao trocar de aluno, toque em <b>Começar do zero</b> na página inicial (ou em <b>Sobre / quem fez → Apagar o salvamento deste aparelho</b>) ou digite o código de quem vai jogar, para ninguém cair na partida do colega.</p>'+
     '<h2>O que dá para observar e medir</h2>'+
     '<p class="lead">Sem prometer resultado: o jogo <b>não garante aprendizagem</b> nem mede sozinho o aluno. O que ele oferece são <b>sinais observáveis</b> durante a prática, que o professor pode registrar (numa folha ou planilha simples, junto do código de cada aluno) para apoiar a decisão de <b>reforço ou recuperação</b>. É <b>apoio à decisão</b> — <b>não é nota oficial</b> e <b>não substitui a avaliação do professor</b>.</p>'+
     '<ol class="crono">'+
@@ -2316,7 +2317,9 @@ function showShop(){
         confettiAt(hero.x,stage.clientHeight-300);
         say('Comprei '+item.name+'! Olha eu! 🎉');
       }
-      updateHUD();showShop();
+      updateHUD();
+      if(homeSaved){homeSaved.coins=state.coins;homeSaved.diamonds=state.diamonds;homeSaved.shopMask=state.shopMask;homeSaved.equippedMask=state.equippedMask}
+      showShop();
     };
   });
 }
@@ -2749,7 +2752,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       speak(plainText(fb.innerHTML));
       var swappedT=false;
       var goNextT=function(){if(swappedT||state.answered||!fb.isConnected)return;swappedT=true;sndPortal();showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪')};
-      document.getElementById('fbNext').onclick=goNextT;setTimeout(goNextT,7000);
+      (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goNextT;setTimeout(goNextT,12000);
       return;
     }
     if(isFinal){
@@ -2763,10 +2766,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='finalRetry';state.questionActive=false;saveGame();
         var goF=function(){if(fb.isConnected)showFinalRetry()};
-        document.getElementById('fbNext').onclick=goF;setTimeout(goF,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goF;setTimeout(goF,12000);
         return;
       }
-      say('Foi meu primeiro erro na final! Agora vai! 💪');
+      say('Foi um erro na final ('+state.finalErrors+'/3). Respira: agora vai! 💪');
       fb.innerHTML=head+'Foi um erro da fase final ('+state.finalErrors+'/3). O portal troca por <b>um probleminha equivalente</b>, mesma dificuldade, com <b>outros números</b>.'+
         (state.hintUsedInPhase?'':' Se travar, você ainda tem a dica única desta fase.');
     }else if(isBoss){
@@ -2780,7 +2783,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='bossRetry';state.questionActive=false;saveGame();
         var goB=function(){if(fb.isConnected)showBossRetry()};
-        document.getElementById('fbNext').onclick=goB;setTimeout(goB,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goB;setTimeout(goB,12000);
         return;
       }
       say('Ainda tenho chance aqui — agora vai! 💪');
@@ -2797,7 +2800,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         speak(plainText(fb.innerHTML));
         state.screen='phaseRetry';state.questionActive=false;saveGame();
         var goP=function(){if(fb.isConnected)showPhaseRetry()};
-        document.getElementById('fbNext').onclick=goP;setTimeout(goP,6000);
+        (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goP;setTimeout(goP,12000);
         return;
       }
       say(['Quase! Respira e tenta outra! 💛','Boa tentativa! Outra vem aí! 💪','Sem vergonha: errar é treinar! 💛','Respira… a próxima é sua! ⭐'][Math.floor(Math.random()*4)]);
@@ -2816,8 +2819,8 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
       showQuestion(step,isBoss,isProblem,state.pendingN,true,hintShown);
       say('Nova '+(isBoss||isProblem?'história':'conta')+', mesmo nível! Você consegue! 💪');
     };
-    document.getElementById('fbNext').onclick=goNext;
-    setTimeout(goNext,7000);
+    (function(){var b=document.getElementById('fbNext');setTimeout(function(){try{b.focus({preventScroll:true})}catch(e){}},60);return b})().onclick=goNext;
+    setTimeout(goNext,12000);
   }
   if(timerSecs&&!restoreOpts.answered){
     var remaining=startRemaining,timerText=document.getElementById('timerText'),
@@ -2830,6 +2833,10 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
     state.timerId=setInterval(function(){
       var now=Date.now(),elapsed=Math.min(1.5,(now-lastTick)/1000);lastTick=now;
       if(document.hidden||state.answered||state.swapping||state.timerPaused)return;
+      /* Calma e acesso: pausa sensorial e painel aberto param o relógio de verdade;
+         desligar o relógio vale já na pergunta atual, não só na próxima */
+      if(document.body.classList.contains('g8-paused')||document.body.classList.contains('g8-panel-open'))return;
+      try{if(localStorage.getItem('x-sem-relogio')==='1')return}catch(e){}
       remaining-=elapsed;state.timerRemaining=Math.max(0,remaining);
       var shown=Math.max(0,Math.ceil(remaining));
       if(timerText&&shown!==lastShown){timerText.textContent='⏱ '+shown+'s';lastShown=shown;
@@ -2857,7 +2864,7 @@ function showQuestion(step,isBoss,isProblem,nOverride,keepAttempts,hintWasShown,
         sndGood();setTimeout(sndCoin,180);
         hero.celebrate=1.1;hero.gesture=0.8;
         confettiAt(hero.x,stage.clientHeight-300);
-        var praise=['Isso aí! 🎉','Mandou bem! ⭐','Conta certinha! 💪','Que rápido! 🚀'][Math.floor(Math.random()*4)];
+        var praise=['Isso aí! 🎉','Mandou bem! ⭐','Conta certinha! 💪','Você pensou e acertou! 🧠'][Math.floor(Math.random()*4)];
         fb.innerHTML=praise+(awd.replay
           ?' <b>Treino de fase já vencida:</b> moedas e estrelas não pagam de novo — o prêmio vem nas fases novas! 💪'
           :' <b>+'+earned+' moedas</b>'+(awd.star?' · <b>+1 estrela ★</b>':'')+
@@ -2974,9 +2981,11 @@ function startPhase(ph,save,opts){
   updatePhaseLabels();updateHUD();
   saveSuppressed=!!opts.skipIntro; /* no retorno, quem salva é a tela restaurada */
   if(opts.skipIntro)return
+  homeSaved=null;
   showIntro();
 }
 function startFresh(){
+  homeSaved=null;
   /* começar do zero de verdade: apaga o salvamento do aparelho e volta
      para a Fase 1 sem moedas, companheiros nem mapa destravado */
   clearSavedGame();clearHistorico();
@@ -3023,7 +3032,7 @@ function showIntro(){
     kicker='Fase 1 de 50 · Mundo do Dobro · Tabuada do 2 · sem relógio';
     lead='<p class="lead">👁 O <b>Eco Dobrado</b> está <b>tirando a matemática da vida</b>: as <b>páginas dos livros</b> ficaram sem numeração, as <b>receitas</b> sem as quantidades dos ingredientes e os <b>remédios</b> sem o número certo da medida. Ele <b>dominou a região da Ponte</b> e dobra tudo que vê, repetindo tudo duas vezes… duas vezes…</p>'+
       '<p class="lead">Você é o <b>X</b>: corra, pule, colete moedas, <b>resgate um companheiro</b> e <b>encurrale o Eco</b> com a <b>tabuada do 2</b>. A cada fase vencida, ele perde um pedaço da região — são <b>6 fases</b> até libertar a Ponte inteira e <b>capturar o Eco na gaiola</b>. Depois vêm os mundos do 3, 4, 5, 6, 7, 8 e 9!</p>'+rules+
-      '<p class="lead">🐢 Nesta fase, <b>sem relógio</b>: pratique com calma. Se fechar sem querer, ao reabrir <b>neste aparelho</b> você volta <b>na mesma pergunta</b>. Ao passar, você <b>avança para a próxima fase</b> e recebe um <b>código curto</b> para copiar no caderno e continuar outro dia, sem cadastro.</p>';
+      '<p class="lead">🐢 Nesta fase, <b>sem relógio</b>: pratique com calma. Se fechar sem querer, ao reabrir <b>neste aparelho</b> você cai na <b>página inicial</b> e escolhe: <b>Continuar de onde parei</b> volta <b>na mesma pergunta</b>, ou <b>Começar do zero</b> apaga e volta à Fase 1. Ao passar, você <b>avança para a próxima fase</b> e recebe um <b>código curto</b> para copiar no caderno e continuar outro dia, sem cadastro.</p>';
   }else if(ph===49){
     bubbleLine='A gaiola está tremendo… eles vão escapar! 🔓';
     kicker='Fase 49 de 50 · Penúltima fase · Revisão das tabuadas 2–9';
@@ -3051,6 +3060,8 @@ function showIntro(){
   say(bubbleLine);
   showOverlay(
    '<button class="btn btn-jogar" id="startBtn">▶ JOGAR!</button>'+
+   '<button class="btn btn-ghost freshBtn" type="button" style="margin-bottom:12px">↩ Começar do zero (Fase 1, apaga o salvamento deste aparelho)</button>'+
+   '<p class="howto">🏃 Corra até o portal · ✋ <b>Interagir</b> · responda pensando em grupos: <b>2 × 3 = 2 grupos de 3</b>. Errar troca a pergunta, sem vergonha. 💛</p>'+
    '<div class="kicker">'+kicker+'</div><h1>'+phaseName(ph)+'</h1>'+
    (w?'<div class="kicker" style="color:var(--gold)">'+w.region+' — partes libertadas</div>'+regionHTML(ph):'')+
    '<div style="margin:0 0 12px">'+
@@ -3065,13 +3076,14 @@ function showIntro(){
      '<button class="btn btn-ghost" id="introLoadBtn" type="button">⌨ Continuar pelo código</button>'+
    '</div><p class="code-msg" id="introCodeMsg" aria-live="polite"></p>'+
    '<button class="btn btn-ghost" id="freshBtn" type="button" style="margin-top:6px">↩ Começar do zero (apaga o salvamento deste aparelho)</button>');
-  var freshBtn=document.getElementById('freshBtn');
-  if(freshBtn)freshBtn.onclick=function(){
-    if(freshBtn.getAttribute('data-confirm')==='1'){sndClick();startFresh();return}
-    freshBtn.setAttribute('data-confirm','1');
-    freshBtn.textContent='⚠ Tem certeza? Toque de novo para apagar e começar do zero';
-    announce('Toque de novo no botão para confirmar: apagar o salvamento deste aparelho e começar do zero.');
-  };
+  document.querySelectorAll('.freshBtn,#freshBtn').forEach(function(freshBtn){
+    freshBtn.onclick=function(){
+      if(freshBtn.getAttribute('data-confirm')==='1'){sndClick();startFresh();return}
+      freshBtn.setAttribute('data-confirm','1');
+      freshBtn.textContent='⚠ Tem certeza? Toque de novo para apagar e começar do zero';
+      announce('Toque de novo no botão para confirmar: apagar o salvamento deste aparelho e começar do zero.');
+    };
+  });
   wireListenToggle(document.getElementById('listenBtn'),function(){return missionText(ph)},'🔊 Ouvir a missão da Fase '+ph,function(){say(bubbleLine)});
   document.getElementById('introLoadBtn').onclick=function(){loadCodeFrom('introCodeInput','introCodeMsg')};
   document.getElementById('introCodeInput').addEventListener('keydown',function(e){if(e.key==='Enter')loadCodeFrom('introCodeInput','introCodeMsg')});
@@ -3082,7 +3094,24 @@ function showIntro(){
     state.autoRun=false;state.queueOpen=false;
   };
   announce('X da Questão, Fase '+ph+' de 50. '+phaseName(ph)+'. Toque em JOGAR para começar.');
-  saveGame();
+  if(homeSaved){
+    /* página inicial com partida guardada: NÃO sobrescrever o salvamento
+       com a tela inicial; o botão principal continua de onde parou */
+    saveSuppressed=true;
+    var hb=document.getElementById('startBtn'),hs=homeSaved;
+    var mid=hs.started&&hs.screen!=='intro';
+    if(hb&&mid){
+      hb.textContent='▶ CONTINUAR de onde parei — Fase '+hs.phase;
+      hb.onclick=function(){sndGood();restoreSavedGame(hs)};
+    }else if(hb&&hs.phase>1){
+      hb.textContent='▶ JOGAR! — continuar na Fase '+hs.phase;
+    }
+    setObjective('Página inicial: continue de onde parou ou comece do zero.');
+    say('Página inicial! Continue de onde parou ou comece do zero. 🏠');
+    announce('Página inicial do X da Questão. '+(mid
+      ?'Toque em Continuar de onde parei para voltar à mesma pergunta da Fase '+hs.phase+', ou em Começar do zero para apagar o salvamento e voltar à Fase 1.'
+      :'Toque em JOGAR para começar a Fase '+hs.phase+', ou em Começar do zero para apagar o salvamento e voltar à Fase 1.'));
+  }else saveGame();
 }
 function completeStepAndAdvance(){
   state.step++;state.panelReturn=null;state.screen='step';
@@ -3698,6 +3727,7 @@ if(eraseSaveBtn)eraseSaveBtn.onclick=function(){
 
 /* ================= Abertura: voltar de onde parou ================= */
 function restoreSavedGame(d){
+  homeSaved=null;
   startPhase(d.phase,d,{seed:d.seed,skipIntro:true,restored:true});
   state.step=Math.min(Math.max(0,d.step|0),STEPS.length-1);
   state.started=!!d.started;state.finished=!!d.finished;
@@ -3782,13 +3812,36 @@ function restoreSavedGame(d){
   openStep();
   say('Você voltou! Continue de onde parou! 💪');
 }
+function showHome(saved){
+  /* Abrir o jogo cai SEMPRE na página inicial: nada de pular direto para
+     a pergunta. A criança escolhe Continuar de onde parei (mesma pergunta,
+     corações, dica e tempo guardados) ou Começar do zero. */
+  homeSaved=saved;
+  startPhase(saved.phase,saved,{seed:saved.seed,skipIntro:true,restored:true});
+  saveSuppressed=true;
+  showIntro();
+  window.scrollTo(0,0);
+}
+function goHome(){
+  if(state&&state.timerId){clearInterval(state.timerId);state.timerId=null}
+  if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  if(state)state.questionActive=false;
+  homeSaved=null;saveSuppressed=false;saveGame();
+  var saved=readSavedGame();
+  if(saved&&(saved.phase>1||saved.step>0||saved.started||saved.coins>0||saved.unlockedMask||saved.screen!=='intro')){
+    showHome(saved);
+  }else{
+    homeSaved=null;saveSuppressed=false;showIntro();window.scrollTo(0,0);
+  }
+}
+document.getElementById('homeBtn').onclick=function(){sndClick();goHome()};
 (function boot(){
   var saved=readSavedGame();
   saveSuppressed=true;
   resetWorld(); /* estado inicial antes de restaurar qualquer partida */
   resize();
   if(saved&&(saved.phase>1||saved.step>0||saved.started||saved.coins>0||saved.unlockedMask||saved.screen!=='intro')){
-    restoreSavedGame(saved);
+    showHome(saved);
   }else{
     if(saved)clearSavedGame(); /* partida zerada não precisa de retorno */
     saveSuppressed=true;
@@ -3815,6 +3868,9 @@ body.g8-contrast{background:#000!important;color:#fff!important}
 body.g8-contrast :is(div,section,article,main,header,footer,nav,p,span,li,h1,h2,h3,h4,label,small){background-color:transparent!important;color:#fff!important;text-shadow:none!important}
 body.g8-contrast :is(button,a,input,select,textarea){background:#000!important;color:#ffff00!important;border:3px solid #ffff00!important;text-shadow:none!important}
 body.g8-contrast button:disabled{color:#bbb!important;border-color:#bbb!important}
+.howto{text-align:center;font-weight:900;color:#dbe4ff;background:rgba(141,255,63,.12);border:2px solid rgba(141,255,63,.45);border-radius:14px;padding:9px 12px;margin:0 0 12px;line-height:1.4}
+body{padding-bottom:max(72px,env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){.stage{height:clamp(260px,calc(100dvh - 290px),700px)}#g8btn{left:8px;bottom:8px;padding:9px 13px;font-size:15px}}
 #g8btn{position:fixed;left:10px;bottom:10px;z-index:9998;background:#123c2b;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 16px;font:800 16px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}
 #g8panel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
 #g8panel.open{display:flex}
@@ -3891,8 +3947,8 @@ function apply(){
  save();
 }
 var lastFocus=null;
-function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");$("g8close").focus()}
-function closePanel(){$("g8panel").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");document.body.classList.add("g8-panel-open");$("g8close").focus()}
+function closePanel(){$("g8panel").classList.remove("open");document.body.classList.remove("g8-panel-open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
 $("g8btn").addEventListener("click",openPanel);
 $("g8close").addEventListener("click",closePanel);
 $("g8panel").addEventListener("click",function(ev){if(ev.target===this)closePanel()});
@@ -3903,8 +3959,8 @@ $("g8caps").addEventListener("click",function(){prefs.caps=!prefs.caps;apply()})
 /* pausa sensorial: tenta pausar o relógio do próprio jogo */
 var pausedByUs=null;
 function visibleBtn(re){var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){var b=bs[i];if(b.offsetParent!==null&&!b.disabled&&re.test(b.textContent))return b}return null}
-function openPause(){closePanel();var b=visibleBtn(/pausar/i);if(b){b.click();pausedByUs=true}$("g8pause").classList.add("open");$("g8resume").focus()}
-function closePause(){$("g8pause").classList.remove("open");if(pausedByUs){var b=visibleBtn(/continuar|retomar/i);if(b)b.click();pausedByUs=null}$("g8btn").focus()}
+function openPause(){closePanel();document.body.classList.add("g8-paused");$("g8pause").classList.add("open");$("g8resume").focus()}
+function closePause(){$("g8pause").classList.remove("open");document.body.classList.remove("g8-paused");$("g8btn").focus()}
 $("g8pauseBtn").addEventListener("click",openPause);
 $("g8resume").addEventListener("click",closePause);
 /* rever explicação: guarda a última devolutiva do erro, só neste aparelho */
@@ -3934,14 +3990,14 @@ document.addEventListener("keydown",function(ev){
  if($("g8panel").classList.contains("open")||$("g8pause").classList.contains("open"))return;
  var tag=(ev.target&&ev.target.tagName)||"";if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
  var idx="1234".indexOf(ev.key);if(idx<0)idx="abcd".indexOf(ev.key.toLowerCase());if(idx<0)return;
- var opts=[].filter.call(document.querySelectorAll("button.opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
+ var opts=[].filter.call(document.querySelectorAll("button.opt,button.practice-opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
  if(opts[idx]){ev.preventDefault();opts[idx].click()}
 });
 /* apagar só os dados deste jogo */
 var wipeArmed=false;
 $("g8wipe").addEventListener("click",function(){
  if(!wipeArmed){wipeArmed=true;this.textContent="⚠ Toque de novo para apagar de verdade (progresso e preferências deste jogo)";return}
- try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&/x-da-questao|xq-/i.test(kk))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
+ try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&(/x-da-questao|xq-/i.test(kk)||kk==='x-sem-relogio'||kk===KEY||kk===KEY+'-revisao'))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
  this.textContent="✔ Dados deste jogo apagados neste aparelho. Recarregue a página para começar do zero.";
 });
 function relogioState(){var off=false;try{off=localStorage.getItem("x-sem-relogio")==="1"}catch(e){}$("g8relogio").setAttribute("aria-pressed",String(!off));$("g8relogio").textContent=off?"⏱ Relógio desligado (sem pressa)":"⏱ Relógio ligado (toque para desligar)"}
