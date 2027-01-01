@@ -1,5 +1,9 @@
 # X da Questão
 
+> **Autor:** Carlos Eduardo Azevedo Rodrigues — Nova Andradina–MS. **O que é:** jogo educativo de tabuada X da Questão, gratuito e sem cadastro.
+> **Acesso:** https://carlos-projetos.github.io/x-da-questao/
+
+
 Jogo web educativo público de tabuada **X da Questão**, mantido por Carlos Projetos (`carlos-projetos`).
 
 ## Demonstração
