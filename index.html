@@ -424,7 +424,7 @@ button:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
           <button class="btn btn-ghost" id="loadToggleBtn" type="button">⌨ Tenho um código</button>
         </div>
         <div class="code-row" id="loadRow" style="display:none">
-          <input id="codeInput" maxlength="26" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXX-XXX-XXX-XXX-XXX-XXX" aria-label="Digite seu código curto">
+          <input id="codeInput" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="XQ-XXXXX-XXXXX" aria-label="Digite seu código curto">
           <button class="btn btn-green" id="loadCodeBtn" type="button">▶ Continuar</button>
         </div>
         <p class="code-msg" id="codeMsg" aria-live="polite"></p>
@@ -601,7 +601,7 @@ var SHOP=[
 function shopMaskHas(mask,i){return (mask>>i)&1}
 
 /* ================= Código curto de salvar =================
-   Atual: XQ-XXX-XXX-XXX-XXX-XXX-XXX (18 símbolos, 6 grupos de 3 para copiar
+   Atual: XQ-XXXXX-XXXXX (18 símbolos, 6 grupos de 3 para copiar
    no caderno) guarda fase, mapa destravado, moedas, diamantes, estrelas,
    companheiro ativo, coleção, lojinha, conquista final, diamante da Fase 49
    já pego e quanto a fase da fronteira já pagou (anti-farm). São 15 símbolos
@@ -651,30 +651,35 @@ function frontierPaidPhase(maxPhase,completed,diamond49){
 }
 function encodeCode(s){
   var phase=Math.min(50,Math.max(1,s.phase||1));
-  if(phase===50&&!s.completed)phase=49; /* nunca salva dentro da fase final: salva na anterior */
+  if(phase===50&&!s.completed)phase=49;
   var maxPhase=Math.min(50,Math.max(phase,s.maxPhase||phase));
-  if(!s.completed&&phase<50)maxPhase=Math.min(maxPhase,49); /* sem vencer a final, código nenhum destrava a Fase 50 pelo mapa: ela só abre vencendo a 49 na mesma sessão */
-  var fields=[
-    [phase,6],[maxPhase,6],
-    [Math.min(2047,Math.max(0,s.coins|0)),11],[Math.min(63,Math.max(0,s.diamonds|0)),6],
-    [Math.min(255,Math.max(0,s.stars|0)),8],
-    [s.companion?COMP_KEYS.indexOf(s.companion)+1:0,4],
-    [(s.unlockedMask|0)&255,8],[(s.shopMask|0)&63,6],[s.completed?1:0,1],
-    [s.diamond49Awarded?1:0,1],
-    [Math.min(511,Math.max(0,s.paidCoins|0)),9],
-    [Math.min(63,Math.max(0,s.paidStars|0)),6]
-  ];
-  var v=0n;
-  fields.forEach(function(f){v=(v<<BigInt(f[1]))|BigInt(f[0])});
-  v<<=3n; /* 72 bits de campos + 3 de enchimento = 15 símbolos de dados */
-  var data=[];
-  for(var i=0;i<15;i++){data.unshift(Number(v&31n));v>>=5n}
-  var out=data.concat(codeParity(data)).map(function(d){return CODE_ALPHABET[d]}).join('');
-  return 'XQ-'+out.match(/.{3}/g).join('-');
+  if(!s.completed&&phase<50)maxPhase=Math.min(maxPhase,49);
+  var fields=[[phase,6],[maxPhase,6],[Math.min(1023,Math.max(0,s.coins|0)),10],
+    [Math.min(63,Math.max(0,s.diamonds|0)),6],[Math.min(255,Math.max(0,s.stars|0)),8],
+    [s.companion?COMP_KEYS.indexOf(s.companion)+1:0,4]];
+  var v=0n;fields.forEach(function(f){v=(v<<BigInt(f[1]))|BigInt(f[0])});
+  var data=[];for(var i=0;i<8;i++){data.unshift(Number(v&31n));v>>=5n}
+  var out=data.concat(codeParity(data).slice(0,2)).map(function(d){return CODE_ALPHABET[d]}).join('');
+  return 'XQ-'+out.slice(0,5)+'-'+out.slice(5);
 }
 function decodeCode(raw){
   var t0=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
   var t=t0.slice(0,2)+t0.slice(2).replace(/O/g,'0').replace(/[IL]/g,'1');
+  var mV4=/^XQ([0-9A-Z]{10})$/.exec(t);
+  if(mV4){
+    var syms4=[];for(var i4=0;i4<10;i4++){var idx4=CODE_ALPHABET.indexOf(mV4[1].charAt(i4));if(idx4<0)return null;syms4.push(idx4)}
+    var par4=codeParity(syms4.slice(0,8));if(par4[0]!==syms4[8]||par4[1]!==syms4[9])return null;
+    var v4=0n;for(var j4=0;j4<8;j4++)v4=(v4<<5n)|BigInt(syms4[j4]);
+    function take4(bits){var val=Number(v4&((1n<<BigInt(bits))-1n));v4>>=BigInt(bits);return val}
+    var comp4=take4(4),stars4=take4(8),diam4=take4(6),coins4=take4(10),max4=take4(6),phase4=take4(6);
+    if(phase4<1||phase4>50||max4<phase4||max4>50||comp4>8)return null;
+    var completed4=phase4===50;
+    if(max4>49&&!completed4)return null;
+    return {phase:phase4,maxPhase:max4,coins:coins4,diamonds:diam4,stars:stars4,
+      companion:comp4?COMP_KEYS[comp4-1]:null,unlockedMask:comp4?(1<<(comp4-1)):0,shopMask:0,
+      completed:completed4,diamond49Awarded:max4>=49,
+      paidPhase:frontierPaidPhase(max4,completed4,max4>=49),paidCoins:0,paidStars:0};
+  }
   var mV3=/^XQ([0-9A-Z]{18})$/.exec(t);
   if(mV3){
     var syms=[];
@@ -3072,7 +3077,7 @@ function showIntro(){
      ?'<p class="lead" style="text-align:center">💾 '+(state.restored?'Você voltou! Seu progresso estava guardado <b>neste aparelho</b>.':'Seu progresso fica guardado <b>neste aparelho</b> por 12 horas.')+' Vai jogar outra pessoa neste aparelho? Toque em <b>Começar do zero</b> ou digite o código dela.</p>'
      :'')+
    '<div class="code-row">'+
-     '<input id="introCodeInput" maxlength="26" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXX-XXX-XXX-XXX-XXX-XXX" aria-label="Digite seu código curto para continuar de onde parou">'+
+     '<input id="introCodeInput" maxlength="16" autocomplete="off" autocapitalize="characters" placeholder="Tenho um código: XQ-XXXXX-XXXXX" aria-label="Digite seu código curto para continuar de onde parou">'+
      '<button class="btn btn-ghost" id="introLoadBtn" type="button">⌨ Continuar pelo código</button>'+
    '</div><p class="code-msg" id="introCodeMsg" aria-live="polite"></p>'+
    '<button class="btn btn-ghost" id="freshBtn" type="button" style="margin-top:6px">↩ Começar do zero (apaga o salvamento deste aparelho)</button>');
